@@ -96,3 +96,33 @@ def test_an_amount_after_a_dash_is_kept():
 def test_close_amounts_merge_and_distant_ones_do_not(a, b, events):
     made = [rules.event(f"Cabinet approves Rs {x} crore rail wagons", day="2026-12-28") for x in (a, b)]
     assert len(rules.merge(made)) == events
+
+
+@pytest.mark.parametrize("text,want", [
+    ("BEL bags Rs 5,500 crore defence order", "TENDERED"), ("NPCIL awards Rs 12,800 crore nuclear contract", "TENDERED"),
+    ("HAL signs Rs 62,000 crore contract for helicopters", "TENDERED"),
+    ("Firm wins court order on Rs 6,000 crore land", "RUMOUR"),
+    ("Rs 9,000 crore rail line gets Union Cabinet approval", "APPROVED"),
+    ("Rs 9,000 crore rail line awaits cabinet nod", "RUMOUR"), ("Cabinet approval likely for Rs 9,000 crore rail line", "RUMOUR"),
+])
+def test_orders_won_and_approvals_still_pending(text, want): assert rules.stage(text) == want
+
+
+@pytest.mark.parametrize("text", ["Railways invites bids for Rs 6,000 crore tracks", "Cabinet approves Rs 9,000 crore rail line", "Navy seeks six submarines"])
+def test_plurals_and_rail_lines_are_on_the_map(text): assert rules.sector(text)
+
+
+def test_a_lightning_arrester_is_not_an_arrest():
+    assert not rules.event("Rs 12,000 crore plan for arresters and transformers")["bad_news"]
+    assert rules.event("Cabinet rejects Rs 9,000 crore railway plan")["bad_news"]
+
+
+def test_a_date_in_the_future_is_held():
+    assert headline.problem("Cabinet approves Rs 9,000 crore rail lines", "2031-01-01", NOW).startswith("wrong date")
+
+
+def test_live_fails_when_every_feed_is_down(monkeypatch, capsys):
+    from policy_radar import __main__ as cli
+    def down(*a, **k): raise cli.requests.ConnectionError("down")
+    monkeypatch.setattr(cli.requests, "get", down)
+    assert cli.main(["live"]) == 1

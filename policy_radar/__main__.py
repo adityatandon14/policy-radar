@@ -25,14 +25,14 @@ def show(e: dict | None) -> str:
     return f"{e['headline']}\n  stage   {e['stage']}\n  sector  {e['sector']}\n  size    {size}\n  worth reading  {'yes' if rules.worth_reading(e) else 'no'}\n  could gain     {names}"
 
 
-def live() -> None:
-    kept, held, today = [], 0, date.today().isoformat()
+def live() -> int:
+    kept, held, failed, today = [], 0, 0, date.today().isoformat()
     for url in FEEDS:
         try:
             r = requests.get(url, timeout=30, headers={"User-Agent": "policy-radar"}); r.raise_for_status()
             items = list(ET.fromstring(r.text).iter("item"))
         except (requests.RequestException, ET.ParseError) as err:
-            print(f"feed failed: {url.split('/')[2]}: {err}", file=sys.stderr); continue
+            print(f"feed failed: {url.split('/')[2]}: {err}", file=sys.stderr); failed += 1; continue
         for it in items:
             title, when = it.findtext("title") or "", it.findtext("pubDate") or ""
             if headline.problem(title, when):
@@ -43,12 +43,13 @@ def live() -> None:
     events = sorted(rules.merge(kept), key=lambda e: (-rules.stage_rank(e["stage"]), -(e["size_crore"] or 0)))
     print(f"{len(events)} events, {held} headlines held back as old or off-topic\n")
     print("\n\n".join(show(e) for e in events[:10]))
+    return int(failed == len(FEEDS))                    # "0 events" with every feed down is not a quiet day
 
 
 def main(a: list[str]) -> int:
     if a[:1] == ["check"] and len(a) == 2: print(show(rules.event(headline.clean(a[1]))))
     elif a[:1] == ["evaluate"]: print(evaluate.report(evaluate.run(ai="--ai" in a)))
-    elif a == ["live"]: live()
+    elif a == ["live"]: return live()
     else: print(__doc__); return 2
     return 0
 

@@ -17,16 +17,20 @@ STAGES = ["RUMOUR", "ANNOUNCED", "APPROVED", "BUDGETED", "TENDERED", "IMPLEMENTE
 # Whole words only: "loa" once matched "floating", "loan" and "download".
 STAGE_PATTERNS = [
     ("IMPLEMENTED", r"(?<!to be )(?<!will be )(?<!be fully )(?<!to become )(?:commissioned|inaugurat|operational|disbursed)"),
-    ("TENDERED", r"\btender|bid invited|\brfp\b|awarded|contract signed|order won|\bloas?\b"),
+    ("TENDERED", r"\btender|bid invited|\brfp\b|awarded|contract signed|order won|\bloas?\b|"
+                 r"\b(?:bags?|wins?|secures?)\b.{0,60}(?<!court )\b(?:orders?|contracts?)\b|\b(?:awards?|signs?)\b.{0,60}\bcontracts?\b"),
     ("BUDGETED", r"budget allocat|outlay of|earmarked|sanctioned"),
     ("APPROVED", r"cabinet (?:has |also |gives? |its |in-principle )*(?:approve[sd]|clear(?:s|ed)|okay(?:s|ed)|nod|approval)\b|approved by cabinet|\bccea\b|dac approves|notified|\bgazette\b"),
     ("ANNOUNCED", r"announce|unveil|launches|proposes|plans to|scheme for|mission"),
 ]
+# "Awaits cabinet nod" and "cabinet approval likely" are hopes, so they are removed before looking for an approval.
+PENDING = re.compile(r"\b(?:await\w*|seek\w*|sought|pending|needs?|for|to get|may get)\s+(?:the |union |final )*cabinet(?:'s)? (?:nod|approval)|"
+                     r"cabinet (?:nod|approval) (?:is )?(?:awaited|pending|likely|expected|soon)")
 SIZE = re.compile(r"(?:rs\.?|₹|inr)\s*([\d,]+(?:\.\d+)?)[-\s]*(lakh[-\s]+cr(?:ore)?\b|trillion|crore|cr\b|bn|billion)", re.I)
 # A corruption story about a scheme is not good news for the scheme.
 BAD_NEWS = re.compile(
-    r"on hold|cancell|scrapped|deferred|stalled|withdrawn|shelved|delays?\b|put off|rejected|struck down|opposes|"
-    r"briber|scam|\bprobe\b|arrest|chargesheet|\bcbi\b|\bed\b raid|net worth", re.I)
+    r"on hold|cancell|scrapped|defer(?:s|red)\b|stalled|withdrawn|shelved|delays?\b|put off|reject(?:s|ed)\b|struck down|opposes|"
+    r"briber|scam|\bprobe\b|\barrest(?:s|ed)?\b|chargesheet|\bcbi\b|\bed\b raid|net worth", re.I)
 
 
 @lru_cache(maxsize=1)
@@ -35,7 +39,7 @@ def sectors() -> dict:
 
 
 def stage(text: str) -> str:
-    low = text.lower()
+    low = PENDING.sub(" ", text.lower())
     return next((s for s, pattern in STAGE_PATTERNS if re.search(pattern, low)), "RUMOUR")
 
 
@@ -57,10 +61,10 @@ def size_crore(text: str) -> float | None:
 
 
 def sector(headline: str) -> tuple[str, list[str]] | None:
-    """Best sector for a headline. Word boundaries stop 'chip' matching inside other words."""
+    """Best sector for a headline. Word boundaries stop 'chip' matching inside other words; a plural still counts."""
     low, best = headline.lower(), None
     for name, spec in sectors().items():
-        hits = [k for k in spec["keywords"] if re.search(r"\b" + re.escape(k) + r"\b", low)]
+        hits = [k for k in spec["keywords"] if re.search(r"\b" + re.escape(k) + r"s?\b", low)]
         if hits and (best is None or len(hits) > len(best[1])):
             best = (name, hits)
     return best

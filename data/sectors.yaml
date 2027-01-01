@@ -19,7 +19,7 @@ defense:
     - {ticker: BHARATFORG, name: "Bharat Forge", link: 3}
 
 railways:
-  keywords: [railway, vande bharat, kavach, wagons, rolling stock, dfc, dedicated freight, rail capex, station redevelopment, metro rail, high speed rail, locomotive]
+  keywords: [railway, rail line, rail project, rail corridor, rail doubling, multitracking, vande bharat, kavach, wagons, rolling stock, dfc, dedicated freight, rail capex, station redevelopment, metro rail, high speed rail, locomotive]
   companies:
     - {ticker: RVNL, name: "Rail Vikas Nigam", link: 1}
     - {ticker: IRCON, name: "IRCON International", link: 1}

@@ -38,6 +38,8 @@ def problem(title: str, date: str, now: datetime | None = None) -> str | None:
     now, when, t = now or datetime.now(timezone.utc), published(date), clean(title)
     if when is None:
         return "no publish date"
+    if (when - now).total_seconds() > 86400:            # a day of slack for time zones
+        return f"wrong date: {when:%d %b %Y} is in the future"
     if (now - when).days > MAX_AGE_DAYS:
         return f"old news: published {when:%d %b %Y}"
     for word, context in NEEDS.items():
