@@ -8,6 +8,8 @@ from email.utils import parsedate_to_datetime
 MAX_AGE_DAYS = 7
 NEEDS = {r"\bkavach\b": r"\brail|\btrain|\bloco|\bsignal|\btrack|\bstation|\bmetro\b"}   # Kavach is a train system and also a common name
 NOT_NEW_MONEY = re.compile(r"\bno (?:firm|company|bidder|taker)s?\b|\bunclaimed\b|\bno takers\b|\bfail(?:s|ed)? to\b|\blapses?\b", re.I)
+# These use rupees and have cabinets too.
+ABROAD = re.compile(r"\b(?:pakistan|nepal|sri lanka|mauritius|bangladesh)(?:i|ese|n|['’]s)?\s+(?:federal |interim )?(?:cabinet|government|govt)\b|\bfederal cabinet\b|\becnec\b", re.I)
 
 AMOUNT = re.compile(r"(?:\brs\.?|₹|\binr)\s*\d", re.I)   # "- Rs 9,000 crore outlay" is the news, not the publisher
 
@@ -47,4 +49,6 @@ def problem(title: str, date: str, now: datetime | None = None) -> str | None:
             return f"wrong subject: {re.search(word, t, re.I).group(0)}"
     if m := NOT_NEW_MONEY.search(t):
         return f"not an approval: {m.group(0)}"
+    if m := ABROAD.search(t):
+        return f"another country: {m.group(0)}"
     return None

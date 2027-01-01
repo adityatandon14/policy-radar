@@ -217,3 +217,46 @@ def test_says_when_the_ai_skipped_a_headline(monkeypatch):
     monkeypatch.setattr(evaluate.reader, "review", lambda events: len(events) - 2)
     assert "the AI check skipped 2 headlines" in evaluate.report(evaluate.run(ai=True))
     assert "AI check" not in evaluate.report(evaluate.run())
+
+
+@pytest.mark.parametrize("text", [
+    "Union Cabinet on Wednesday approved Rs 9,000 crore rail corridor", "Cabinet today approves Rs 9,000 crore rail corridor", "Cabinet, chaired by PM Modi, approves Rs 9,000 crore rail corridor",
+    "Cabinet panel approves Rs 9,000 crore rail corridor", "CCS clears Rs 9,000 crore missile deal", "Cabinet greenlights Rs 9,000 crore submarine project",
+    "Cabinet gives go-ahead to Rs 9,000 crore submarine project", "DAC accords AoN for Rs 79,000 crore defence buys",
+])
+def test_more_ways_to_write_an_approval(text):
+    assert rules.stage(text) == "APPROVED"
+
+
+@pytest.mark.parametrize("text", ["Railways seeks CCEA approval for Rs 9,000 crore rail corridor", "Railway ministry awaits CCEA nod", "No Cabinet approval for Rs 9,000 crore railway project",
+                                  "Rs 9,000 crore solar work began without Cabinet approval, says CAG", "Cabinet on Wednesday discussed Rs 9,000 crore rail corridor"])
+def test_an_approval_that_is_missing_is_not_an_approval(text):
+    assert rules.stage(text) != "APPROVED"
+
+
+@pytest.mark.parametrize("text, crore", [("Rs 1.27 lakh crores", 127000), ("Rs 1.27 lac crore", 127000), ("₹1.27 trn", 127000), ("₹1.27 tn", 127000), ("Rs 1.27L crore", 127000),
+                                         ("Rs 9K crore", 9000), ("Rupees 9,000 crore", 9000), ("a project worth 9,000 crore", 9000), ("11.4 lakh workers, 9 crore farmers", None)])
+def test_more_ways_to_write_an_amount(text, crore):
+    assert rules.size_crore(text) == crore
+
+
+@pytest.mark.parametrize("text", ["HAL gets Rs 62,000 crore order for fighter jets", "Defence ministry signs Rs 9,000 crore deal for missiles", "Ministry places Rs 9,000 crore order with BDL",
+                                  "NHPC invites EPC bids for Rs 9,000 crore solar project"])
+def test_more_ways_to_write_an_order(text):
+    assert rules.stage(text) == "TENDERED"
+
+
+def test_a_tax_order_is_not_an_order():
+    assert rules.stage("RVNL gets Rs 9,000 crore tax demand order") == "RUMOUR" and rules.stage("RVNL gets Rs 900 crore GST penalty order") == "RUMOUR"
+
+
+@pytest.mark.parametrize("text", ["Supreme Court quashes Rs 9,000 crore railway tender", "Railways annuls Rs 9,000 crore wagons tender", "Railways terminates Rs 9,000 crore contract",
+                                  "CAG flags irregularities in Rs 9,000 crore railway tender", "Cabinet revokes approval for Rs 9,000 crore railway project"])
+def test_more_ways_a_deal_goes_wrong(text):
+    e = rules.event(text + " railway"); assert e["bad_news"] and not rules.worth_reading(e)
+
+
+@pytest.mark.parametrize("text, held", [("Pakistan cabinet approves Rs 900 billion railway project", True), ("Nepal Cabinet approves Rs 90 billion transmission line", True), ("Federal cabinet approves Rs 900 billion solar plan", True),
+                                        ("Cabinet approves Rs 9,000 crore Nepal transmission line", False), ("Union Cabinet approves Rs 9,000 crore rail corridor", False)])
+def test_another_country_that_uses_rupees(text, held):
+    now = datetime(2027, 1, 1, tzinfo=timezone.utc); assert bool(headline.problem(text, "2027-01-01", now)) is held

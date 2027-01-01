@@ -14,29 +14,31 @@ DATA = Path(__file__).resolve().parent.parent / "data"
 
 # A minister talking and a cabinet approving money are different things. Order matters.
 STAGES = ["RUMOUR", "ANNOUNCED", "APPROVED", "BUDGETED", "TENDERED", "IMPLEMENTED"]
-BODY = r"(?:cabinet(?: committee on (?:economic affairs|security))?|\bdac|defence acquisition council)"      # all of these can approve money
+BODY = r"(?:cabinet(?: committee on (?:economic affairs|security)| panel)?|\bccea|\bccs|\bdac|defence acquisition council)"      # all of these can approve money
 # Whole words only: "loa" once matched "floating", "loan" and "download".
+WHEN = r"(?:today|yesterday|finally|formally|on \w+day|, [^,]{3,60},)"      # "Cabinet on Wednesday approved", "Cabinet, chaired by the PM, approves"
 STAGE_PATTERNS = [
     ("IMPLEMENTED", r"(?<!to be )(?<!will be )(?<!be fully )(?<!to become )(?:commissioned|inaugurat|operational|disbursed)"),
-    ("TENDERED", r"\btender|\bbids? (?:are )?invited|\binvit(?:es?|ed|ing) bids?\b|\brfp\b|awarded|contract signed|order won|\bloas?\b|"
-                 r"\b(?:bags?|wins?|secures?)\b.{0,60}(?<!court )\b(?:orders?|contracts?)\b|\b(?:awards?|signs?)\b.{0,60}\bcontracts?\b"),
-    ("BUDGETED", r"budget allocat|outlay of|earmarked|sanctioned"),
-    ("APPROVED", BODY + r" (?:has |also |gives? |its |in-principle )*(?:approve[sd]|clear(?:s|ed)|okay(?:s|ed)|nod|approval|green light)\b|approved by (?:the |union )*cabinet|\bccea\b|notified|\bgazette\b"),
+    ("TENDERED", r"\btender|\bbids? (?:are )?invited|\binvit(?:es?|ed|ing)\b.{0,25}\bbids?\b|\brfp\b|awarded|contract signed|order won|\bloas?\b|"
+                 r"\b(?:bags?|wins?|secures?)\b.{0,60}(?<!court )\b(?:orders?|contracts?)\b|\b(?:awards?|signs?)\b.{0,60}\bcontracts?\b|"
+                 r"\b(?:gets?|receives?|places?|signs?|inks?)\b.{0,15}(?:\brs\b|₹).{0,60}(?<!court )(?<!demand )(?<!tax )(?<!penalty )\b(?:orders?|contracts?|deals?)\b"),
+    ("BUDGETED", r"budget allocat|outlay of|crore allocated|earmarked|sanctioned"),
+    ("APPROVED", BODY + rf"(?: ?{WHEN})? (?:has |also |gives? |grants? |accords? |its |in-principle )*(?:approve[sd]|clear(?:s|ed)|okay(?:s|ed)|nod|approval|green[- ]?li(?:ght(?:s|ed)?|t)|go-ahead|aon|acceptance of necessity)\b|approved by (?:the |union )*cabinet|\bccea\b|notified|\bgazette\b"),
     ("ANNOUNCED", r"announce|unveil|launches|proposes|plans to|scheme for|mission"),
 ]
 # "Awaits cabinet nod" and "cabinet approval likely" are hopes, and a tender "set to be issued" is a plan. They are removed before reading the stage.
-PENDING = re.compile(r"\b(?:await\w*|seek\w*|sought|pending|needs?|for|to get|may get)\s+(?:the |union |final )*" + BODY + r"(?:'s)? (?:nod|approval)|"
+PENDING = re.compile(r"\b(?:await\w*|seek\w*|sought|pending|needs?|for|to get|may get|no|without)\s+(?:the |union |final )*" + BODY + r"(?:'s)? (?:nod|approval)|"
                      + BODY + r" (?:nod|approval) (?:is )?(?:awaited|pending|soon|(?:likely|expected)(?! to))\b|"
                      r"\bccea (?:to|may|will|likely to) \w+|"
                      r"\b(?:to|may|will) (?:soon )?(?:be )?inaugurat\w*|"
                      r"\b(?:to|may|will) (?:soon )?(?:issue|float|invite)\b[^;]{0,60}?\b(?:tenders?|bids?)\b|"
                      r"\btenders? (?:soon|(?:likely|expected)(?! to)|(?:can|to|may|will|likely to|expected to) be (?:issued|floated|invited))\b")
-_RS, _NUMBER, _UNIT, _TO = r"(?:\brs\.?|₹|\binr)\s*", r"\d[\d,]*(?:\.\d+)?", r"lakh[-\s]+cr(?:ore)?\b|trillion|crore|cr\b|bn|billion", r"\s*(?:[-–—]|to\b)\s*"
+_RS, _NUMBER, _UNIT, _TO = r"(?:\brs\.?|₹|\binr|\brupees|\bworth)\s*", r"\d[\d,]*(?:\.\d+)?", r"(?:la(?:kh|c)s?|l)[-\s]+cr(?:ores?)?\b|k[-\s]*cr(?:ores?)?\b|trillion|trn\b|tn\b|crore|cr\b|bn|billion", r"\s*(?:[-–—]|to\b)\s*"
 # "Rs 20,000-25,000 crore" is one amount, and so is "Rs 20,000 crore to Rs 25,000 crore". The lower end counts.
 SIZE = re.compile(rf"{_RS}({_NUMBER})(?:{_TO}(?:{_RS})?{_NUMBER})?[-\s]*({_UNIT})(?:s?{_TO}{_RS}({_NUMBER})[-\s]*({_UNIT}))?", re.I)
 # A corruption story about a scheme is not good news for the scheme.
 BAD_NEWS = re.compile(
-    r"on hold|\bcancel|\bscrap(?:s|ped)\b|defer(?:s|red)\b|stalled|withdr(?:aws|awn|ew)\b|shelve[sd]\b|delays?\b|put off|reject(?:s|ed)\b|struck down|opposes|"
+    r"on hold|\bcancel|\bscrap(?:s|ped)\b|defer(?:s|red)\b|stalled|withdr(?:aws|awn|ew)\b|shelve[sd]\b|delays?\b|put off|reject(?:s|ed)\b|struck down|opposes|\bquash(?:es|ed)\b|\bannul(?:s|led)\b|\brevok(?:es|ed)\b|\bterminat(?:es|ed)\b|irregularit|"
     r"\b(?:court|hc|sc|tribunal)\b.{0,15}\bstay(?:s|ed)\b|briber|scam|\bprobe\b|\barrest(?:s|ed)?\b|chargesheet|\bcbi\b|\bed\b raid|net worth", re.I)
 
 
@@ -58,8 +60,10 @@ def size_crore(text: str) -> float | None:
     """Largest rupee amount in the text, in crore (1 crore = 10 million). A range counts as its lower end."""
     def crore(number: str, unit: str) -> float:
         value, unit = float(number.replace(",", "")), unit.lower()
-        if unit.startswith("lakh") or unit == "trillion":   # 1 trillion = 1 lakh crore
+        if unit[0] in "lt":                                 # 1 trillion = 1 lakh crore
             return value * 100_000
+        if unit[0] == "k":
+            return value * 1000
         return value * 100 if unit in ("bn", "billion") else value      # the amount is in rupees: 1 billion = 100 crore
     found = []
     for m in SIZE.finditer(text):
