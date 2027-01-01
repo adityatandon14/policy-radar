@@ -184,3 +184,36 @@ def test_rupee_sign_survives_a_feed_that_does_not_name_its_encoding(monkeypatch,
     monkeypatch.setattr(app, "FEEDS", ["https://example.com/rss"])
     app.live()
     assert "Rs 9,000 crore" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("text,want", [
+    ("Cabinet approves Rs 20,000-25,000 crore railway plan", 20000), ("Cabinet approves ₹20,000 crore to ₹25,000 crore railway plan", 20000),
+    ("Outlay of Rs 4,000 to 6,000 crore", 4000), ("Rs 1-1.5 lakh crore plan", 100000), ("Rs 1.2–1.5 lakh crore plan", 120000),
+    ("Cost up from Rs 500 crore to Rs 9,000 crore", 9000), ("Rs 2026-27 budget", None),
+])
+def test_a_range_counts_as_its_lower_end(text, want): assert rules.size_crore(text) == want
+
+
+@pytest.mark.parametrize("text", [
+    "Cabinet Committee on Economic Affairs approves Rs 9,000 crore railway line", "DAC clears Rs 50,000 crore defence deals", "DAC nod for Rs 50,000 crore missile buy",
+    "Defence Acquisition Council approves Rs 79,000 crore defence proposals", "Cabinet gives green light to Rs 9,000 crore railway project",
+    "Rs 9,000 crore railway line approved by Union Cabinet", "Rs 9,000 crore railway line approved by the Cabinet",
+])
+def test_the_bodies_that_approve_go_by_several_names(text): assert rules.stage(text) == "APPROVED"
+
+
+@pytest.mark.parametrize("text", [
+    "DAC to clear Rs 50,000 crore defence deals", "Defence Acquisition Council may approve Rs 79,000 crore defence proposals", "Awaiting DAC nod for Rs 50,000 crore missile buy",
+    "PM to inaugurate Rs 9,000 crore railway project tomorrow", "Rs 9,000 crore railway line to be inaugurated in March", "PM will inaugurate Rs 9,000 crore solar park",
+])
+def test_an_opening_or_approval_still_to_come_does_not_count(text): assert not rules.worth_reading(rules.event(text))
+
+
+@pytest.mark.parametrize("text", ["High Court stays Rs 9,000 crore railway tender", "HC stays award of Rs 9,000 crore solar tender", "Supreme Court has stayed Rs 9,000 crore railway tender"])
+def test_a_tender_stopped_by_a_court_is_bad_news(text): assert rules.event(text)["bad_news"]
+
+
+def test_says_when_the_ai_skipped_a_headline(monkeypatch):
+    monkeypatch.setattr(evaluate.reader, "review", lambda events: len(events) - 2)
+    assert "the AI check skipped 2 headlines" in evaluate.report(evaluate.run(ai=True))
+    assert "AI check" not in evaluate.report(evaluate.run())
