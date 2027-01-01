@@ -4,7 +4,6 @@ Every odd-looking rule here fixes a mistake the system made on live news. tests/
 """
 from __future__ import annotations
 
-import math
 import re
 from functools import lru_cache
 from pathlib import Path
@@ -17,13 +16,13 @@ DATA = Path(__file__).resolve().parent.parent / "data"
 STAGES = ["RUMOUR", "ANNOUNCED", "APPROVED", "BUDGETED", "TENDERED", "IMPLEMENTED"]
 # Whole words only: "loa" once matched "floating", "loan" and "download".
 STAGE_PATTERNS = [
-    ("IMPLEMENTED", r"commissioned|inaugurat|operational|disbursed"),
+    ("IMPLEMENTED", r"(?<!to be )(?<!will be )(?<!be fully )(?<!to become )(?:commissioned|inaugurat|operational|disbursed)"),
     ("TENDERED", r"\btender|bid invited|\brfp\b|awarded|contract signed|order won|\bloas?\b"),
     ("BUDGETED", r"budget allocat|outlay of|earmarked|sanctioned"),
-    ("APPROVED", r"cabinet approves|cabinet nod|cabinet clears|approved by cabinet|\bccea\b|dac approves|notified|\bgazette\b"),
+    ("APPROVED", r"cabinet (?:has |also |gives? |its |in-principle )*(?:approve[sd]|clear(?:s|ed)|okay(?:s|ed)|nod|approval)\b|approved by cabinet|\bccea\b|dac approves|notified|\bgazette\b"),
     ("ANNOUNCED", r"announce|unveil|launches|proposes|plans to|scheme for|mission"),
 ]
-SIZE = re.compile(r"(?:rs\.?|₹|inr)\s*([\d,]+(?:\.\d+)?)[-\s]*(lakh[-\s]+crore|trillion|crore|cr\b|bn|billion)", re.I)
+SIZE = re.compile(r"(?:rs\.?|₹|inr)\s*([\d,]+(?:\.\d+)?)[-\s]*(lakh[-\s]+cr(?:ore)?\b|trillion|crore|cr\b|bn|billion)", re.I)
 # A corruption story about a scheme is not good news for the scheme.
 BAD_NEWS = re.compile(
     r"on hold|cancell|scrapped|deferred|stalled|withdrawn|shelved|delays?\b|put off|rejected|struck down|opposes|"
@@ -52,7 +51,7 @@ def size_crore(text: str) -> float | None:
         if unit.startswith("lakh") or unit == "trillion":   # 1 trillion = 1 lakh crore
             value *= 100_000
         elif unit in ("bn", "billion"):
-            value *= 90                                     # dollars, rounded down
+            value *= 100                                    # the amount is in rupees: 1 billion = 100 crore
         found.append(value)
     return max(found, default=None)
 
@@ -87,21 +86,25 @@ def event(headline: str, body: str = "", day: str = "") -> dict | None:
     }
 
 
+def same_size(a: float | None, b: float | None) -> bool:
+    """Within 25% of each other, or neither has an amount."""
+    return max(a, b) <= 1.25 * min(a, b) if a and b else not a and not b
+
+
 def merge(events: list[dict]) -> list[dict]:
     """Ten outlets covering one approval is one event. Keep the most advanced version and count the sources."""
-    kept: dict[tuple, dict] = {}
+    kept: list[dict] = []
     for e in events:
         size = e["size_crore"]
-        key = (e["sector"], round(math.log(size, 1.25)) if size else None, e["day"])   # sizes within about 25% match
-        if key not in kept:
-            kept[key] = {**e, "sources": 1}
+        k = next((k for k in kept if (k["sector"], k["day"]) == (e["sector"], e["day"]) and same_size(k["size_crore"], size)), None)
+        if k is None:
+            kept.append({**e, "sources": 1})
             continue
-        k = kept[key]
         k["sources"] += 1
         if stage_rank(e["stage"]) > stage_rank(k["stage"]):
             k.update({f: e[f] for f in ("headline", "stage", "ai")})
         k["size_crore"] = max(k["size_crore"] or 0, size or 0) or None
-    return list(kept.values())
+    return kept
 
 
 def worth_reading(e: dict | None, min_crore: float = 5000) -> bool:

@@ -68,3 +68,31 @@ def test_publisher_is_not_news(): assert headline.clean("Rs 5,180 crore investme
 def test_score_does_not_get_worse():
     r = evaluate.run()
     assert r["headlines"] == 112 and r["caught"] >= 7 and r["false_alarms"] <= 9
+
+
+@pytest.mark.parametrize("text,want", [
+    ("Rs 1.27 lakh cr outlay", 127000), ("Rs 500 billion plan", 50000), ("₹2 trillion plan", 200000),
+])
+def test_other_ways_papers_write_rupees(text, want): assert rules.size_crore(text) == want
+
+
+@pytest.mark.parametrize("text", [
+    "Cabinet approved Rs 9,000 crore rail line", "Union Cabinet has approved Rs 9,000 crore rail line",
+    "Cabinet gives nod to Rs 9,000 crore rail line", "Cabinet okays Rs 9,000 crore rail plan",
+    "Cabinet approves Rs 9,000 crore rail line, to be operational by 2030",      # a plan to open isn't an opening
+])
+def test_other_ways_papers_say_approved(text): assert rules.stage(text) == "APPROVED"
+
+
+def test_a_cabinet_that_has_not_decided_is_not_an_approval():
+    assert rules.stage("Cabinet may approve Rs 9,000 crore rail line") == "RUMOUR"
+
+
+def test_an_amount_after_a_dash_is_kept():
+    assert headline.clean("Cabinet clears rail corridor - Rs 9,000 crore outlay").endswith("Rs 9,000 crore outlay")
+
+
+@pytest.mark.parametrize("a,b,events", [("8,400", "8,450", 1), ("9,000", "9,100", 1), ("6,000", "90,000", 2)])
+def test_close_amounts_merge_and_distant_ones_do_not(a, b, events):
+    made = [rules.event(f"Cabinet approves Rs {x} crore rail wagons", day="2026-12-28") for x in (a, b)]
+    assert len(rules.merge(made)) == events

@@ -9,10 +9,14 @@ MAX_AGE_DAYS = 7
 NEEDS = {r"\bkavach\b": r"\brail|\btrain|\bloco|\bsignal|\btrack|\bstation|\bmetro\b"}   # Kavach is a train system and also a common name
 NOT_NEW_MONEY = re.compile(r"\bno (?:firm|company|bidder|taker)s?\b|\bunclaimed\b|\bno takers\b|\bfail(?:s|ed)? to\b|\blapses?\b", re.I)
 
+AMOUNT = re.compile(r"(?:\brs\.?|₹|\binr)\s*\d", re.I)   # "- Rs 9,000 crore outlay" is the news, not the publisher
+
 
 def clean(title: str) -> str:
     """Google News adds ' - Publisher'. 'indiagazette.com' once counted as an official gazette notice."""
-    return re.sub(r"\s+[-–|]\s+[^-–|]{2,45}$", "", title or "").strip()
+    title = (title or "").strip()
+    tail = re.search(r"\s+[-–|]\s+[^-–|]{2,45}$", title)
+    return title if not tail or AMOUNT.search(tail[0]) else title[:tail.start()].strip()
 
 
 def published(raw: str) -> datetime | None:
