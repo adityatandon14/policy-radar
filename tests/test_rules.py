@@ -260,3 +260,13 @@ def test_more_ways_a_deal_goes_wrong(text):
                                         ("Cabinet approves Rs 9,000 crore Nepal transmission line", False), ("Union Cabinet approves Rs 9,000 crore rail corridor", False)])
 def test_another_country_that_uses_rupees(text, held):
     now = datetime(2027, 1, 1, tzinfo=timezone.utc); assert bool(headline.problem(text, "2027-01-01", now)) is held
+
+
+@pytest.mark.parametrize("text, crore", [
+    ("Cabinet approves Rs 500 crore railway line; rail budget is Rs 2.65 lakh crore", 500),
+    ("Rs 2.65 lakh crore rail budget: Cabinet approves Rs 500 crore railway line", 500),
+    ("Cabinet approves Rs 9,000 crore railway line, while Rs 20,000 crore plan waits", 9000),
+    ("Rs 9,000 crore railway line: Cabinet gives nod", 9000),                       # the amount and the approval are in different parts
+    ("Cabinet approves two railway projects worth Rs 65,000 cr and Rs 500 cr", 65000)])
+def test_background_amounts_are_not_what_was_approved(text, crore):
+    e = rules.event(text); assert e["size_crore"] == crore and rules.worth_reading(e) is (crore >= 5000)

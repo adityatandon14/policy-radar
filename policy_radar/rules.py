@@ -72,6 +72,15 @@ def size_crore(text: str) -> float | None:
     return max(found, default=None)
 
 
+def headline_size(headline: str) -> float | None:
+    """The amount that was approved. "Cabinet approves Rs 500 crore line; rail budget is Rs 2.65 lakh crore" is about Rs 500 crore.
+    If no part of the headline has both an approval and an amount, the largest amount counts."""
+    for part in re.split(r"[;|]|\.\s|:\s|\s[-–—]\s|,?\s(?:while|whereas|after|days after)\s", headline):
+        if stage_rank(stage(part)) >= stage_rank("APPROVED") and (size := size_crore(part)):
+            return size
+    return size_crore(headline)
+
+
 def sector(headline: str) -> tuple[str, list[str]] | None:
     """Best sector for a headline. Word boundaries stop 'chip' matching inside other words; a plural still counts."""
     low, best = headline.lower(), None
@@ -96,7 +105,7 @@ def event(headline: str, body: str = "", day: str = "") -> dict | None:
     return {
         "day": day, "headline": headline, "sector": name, "matched": hits, "bad_news": bad,
         "stage": "RUMOUR" if bad else stage(f"{headline} {body}"),
-        "size_crore": size_crore(headline) or size_crore(body),
+        "size_crore": headline_size(headline) or size_crore(body),
         "companies": sorted(sectors()[name]["companies"], key=lambda c: (c["link"] != 2, c["link"])),
         "ai": None,
     }
@@ -126,4 +135,4 @@ def merge(events: list[dict]) -> list[dict]:
 def worth_reading(e: dict | None, min_crore: float = 5000) -> bool:
     """Approved or later, big enough, and the amount is in the headline itself."""
     return bool(e and not e["bad_news"] and e["companies"] and stage_rank(e["stage"]) >= stage_rank("APPROVED")
-                and (size_crore(e["headline"]) or 0) >= min_crore and (e["ai"] is None or e["ai"].get("keep")))
+                and (headline_size(e["headline"]) or 0) >= min_crore and (e["ai"] is None or e["ai"].get("keep")))
