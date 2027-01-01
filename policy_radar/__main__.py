@@ -30,7 +30,7 @@ def live() -> int:
     for url in FEEDS:
         try:
             r = requests.get(url, timeout=30, headers={"User-Agent": "policy-radar"}); r.raise_for_status()
-            items = list(ET.fromstring(r.text).iter("item"))
+            items = list(ET.fromstring(r.content).iter("item"))
         except (requests.RequestException, ET.ParseError) as err:
             print(f"feed failed: {url.split('/')[2]}: {err}", file=sys.stderr); failed += 1; continue
         for it in items:

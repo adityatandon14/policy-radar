@@ -17,19 +17,22 @@ STAGES = ["RUMOUR", "ANNOUNCED", "APPROVED", "BUDGETED", "TENDERED", "IMPLEMENTE
 # Whole words only: "loa" once matched "floating", "loan" and "download".
 STAGE_PATTERNS = [
     ("IMPLEMENTED", r"(?<!to be )(?<!will be )(?<!be fully )(?<!to become )(?:commissioned|inaugurat|operational|disbursed)"),
-    ("TENDERED", r"\btender|bid invited|\brfp\b|awarded|contract signed|order won|\bloas?\b|"
+    ("TENDERED", r"\btender|\bbids? (?:are )?invited|\binvit(?:es?|ed|ing) bids?\b|\brfp\b|awarded|contract signed|order won|\bloas?\b|"
                  r"\b(?:bags?|wins?|secures?)\b.{0,60}(?<!court )\b(?:orders?|contracts?)\b|\b(?:awards?|signs?)\b.{0,60}\bcontracts?\b"),
     ("BUDGETED", r"budget allocat|outlay of|earmarked|sanctioned"),
     ("APPROVED", r"cabinet (?:has |also |gives? |its |in-principle )*(?:approve[sd]|clear(?:s|ed)|okay(?:s|ed)|nod|approval)\b|approved by cabinet|\bccea\b|dac approves|notified|\bgazette\b"),
     ("ANNOUNCED", r"announce|unveil|launches|proposes|plans to|scheme for|mission"),
 ]
-# "Awaits cabinet nod" and "cabinet approval likely" are hopes, so they are removed before looking for an approval.
+# "Awaits cabinet nod" and "cabinet approval likely" are hopes, and a tender "set to be issued" is a plan. They are removed before reading the stage.
 PENDING = re.compile(r"\b(?:await\w*|seek\w*|sought|pending|needs?|for|to get|may get)\s+(?:the |union |final )*cabinet(?:'s)? (?:nod|approval)|"
-                     r"cabinet (?:nod|approval) (?:is )?(?:awaited|pending|likely|expected|soon)")
-SIZE = re.compile(r"(?:rs\.?|₹|inr)\s*([\d,]+(?:\.\d+)?)[-\s]*(lakh[-\s]+cr(?:ore)?\b|trillion|crore|cr\b|bn|billion)", re.I)
+                     r"cabinet (?:nod|approval) (?:is )?(?:awaited|pending|soon|(?:likely|expected)(?! to))\b|"
+                     r"\bccea (?:to|may|will|likely to) \w+|"
+                     r"\b(?:to|may|will) (?:soon )?(?:issue|float|invite)\b[^;]{0,60}?\b(?:tenders?|bids?)\b|"
+                     r"\btenders? (?:soon|(?:likely|expected)(?! to)|(?:can|to|may|will|likely to|expected to) be (?:issued|floated|invited))\b")
+SIZE = re.compile(r"(?:\brs\.?|₹|\binr)\s*(\d[\d,]*(?:\.\d+)?)[-\s]*(lakh[-\s]+cr(?:ore)?\b|trillion|crore|cr\b|bn|billion)", re.I)
 # A corruption story about a scheme is not good news for the scheme.
 BAD_NEWS = re.compile(
-    r"on hold|cancell|scrapped|defer(?:s|red)\b|stalled|withdrawn|shelved|delays?\b|put off|reject(?:s|ed)\b|struck down|opposes|"
+    r"on hold|\bcancel|\bscrap(?:s|ped)\b|defer(?:s|red)\b|stalled|withdr(?:aws|awn|ew)\b|shelve[sd]\b|delays?\b|put off|reject(?:s|ed)\b|struck down|opposes|"
     r"briber|scam|\bprobe\b|\barrest(?:s|ed)?\b|chargesheet|\bcbi\b|\bed\b raid|net worth", re.I)
 
 

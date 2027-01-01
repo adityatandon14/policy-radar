@@ -21,9 +21,9 @@ Scored on 112 real headlines from October to December 2026. Claude drafted the l
 
 | | Real events caught | False alarms |
 |---|---|---|
-| Rules only | **7 of 8** | 9 |
+| Rules only | **7 of 8** | 8 |
 
-All nine false alarms are the same mistake: news sites re-running an old approval as if it were new. The live version also checks the publish date, which this test set doesn't have, so treat nine as the worst case. Run it yourself:
+All eight false alarms are the same mistake: news sites re-running an old approval as if it were new. The live version also checks the publish date, which this test set doesn't have, so treat eight as the worst case. Run it yourself:
 
 ```
 pip install -r requirements.txt
@@ -37,6 +37,8 @@ python -m policy_radar evaluate
 **Web page menus changed the meaning.** A small-loans scheme was filed under railways because the article page had a "Railways" link in its menu. Now the sector comes from the headline only.
 
 **Short words matched inside long ones.** "loa" (letter of award) matched *floating*, *loan* and *download*. Every keyword now matches whole words.
+
+**A plan looked like a decision.** "Awaits Cabinet nod" counted as approved, and "set to issue a tender" counted as issued. A step still to come no longer counts.
 
 **A scandal looked like an opportunity.** A bribery story about a scheme counted as good news for it. Those are now set aside before anything else runs.
 

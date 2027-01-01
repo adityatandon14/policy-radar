@@ -1,9 +1,13 @@
 """Known answers. Most of these are headlines the system got wrong at least once."""
+import json
 from datetime import datetime, timezone
+from email.utils import formatdate
 
 import pytest
+import requests
 
-from policy_radar import evaluate, headline, rules
+from policy_radar import __main__ as app
+from policy_radar import evaluate, headline, reader, rules
 
 NOW = datetime(2026, 12, 28, tzinfo=timezone.utc)
 TODAY = "Mon, 28 Dec 2026 06:00:00 GMT"
@@ -67,7 +71,7 @@ def test_publisher_is_not_news(): assert headline.clean("Rs 5,180 crore investme
 
 def test_score_does_not_get_worse():
     r = evaluate.run()
-    assert r["headlines"] == 112 and r["caught"] >= 7 and r["false_alarms"] <= 9
+    assert r["headlines"] == 112 and r["caught"] >= 7 and r["false_alarms"] <= 8
 
 
 @pytest.mark.parametrize("text,want", [
@@ -126,3 +130,57 @@ def test_live_fails_when_every_feed_is_down(monkeypatch, capsys):
     def down(*a, **k): raise cli.requests.ConnectionError("down")
     monkeypatch.setattr(cli.requests, "get", down)
     assert cli.main(["live"]) == 1
+
+
+@pytest.mark.parametrize("text,want", [
+    ("CCEA to consider Rs 9,000 crore railway plan", "RUMOUR"),
+    ("Navy to issue Rs 50,000 crore submarine tender", "RUMOUR"),
+    ("Cabinet approves Rs 9,000 crore railway plan, tender likely in March", "APPROVED"),     # the approval is real, the tender isn't yet
+    ("After Cabinet nod, Rs 9,000 crore railway tender to be floated soon", "APPROVED"),
+])
+def test_a_step_still_to_come_does_not_count(text, want): assert rules.stage(text) == want
+
+
+@pytest.mark.parametrize("text,want", [
+    ("Cabinet approval expected to boost railway jobs", "APPROVED"),
+    ("Ministry to open railway tender on Friday", "TENDERED"),
+    ("Cabinet approves tender for 60 aircraft", "TENDERED"),
+])
+def test_a_step_already_taken_still_counts(text, want): assert rules.stage(text) == want
+
+
+@pytest.mark.parametrize("text", ["Railways invites bids for Rs 9,000 crore Kavach work", "Bids invited for Rs 9,000 crore solar park"])
+def test_inviting_bids_is_a_tender(text): assert rules.stage(text) == "TENDERED"
+
+
+@pytest.mark.parametrize("text", [
+    "Cabinet scraps Rs 9,000 crore railway tender", "Govt cancels Rs 9,000 crore solar tender",
+    "Ministry withdraws Rs 9,000 crore solar tender", "Navy defers Rs 9,000 crore submarine tender",
+])
+def test_a_cancelled_tender_is_bad_news(text): assert not rules.worth_reading(rules.event(text))
+
+
+@pytest.mark.parametrize("text", ["Rs , crore railway plan", "solar pumps for farmers 9 crore"])   # the first crashed the whole run
+def test_what_is_not_a_rupee_amount(text): assert rules.size_crore(text) is None
+
+
+def test_ai_can_remove_but_never_add(monkeypatch):
+    def reply(stage, keep):
+        r = requests.Response()
+        r.status_code, r._content = 200, json.dumps({"content": [{"text": json.dumps([{"i": 0, "stage": stage, "keep": keep, "why": ""}])}]}).encode()
+        return lambda *a, **k: r
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
+    rumour, approved = rules.event("Minister hints at Rs 9,000 crore railway plan"), rules.event("Cabinet approves Rs 9,000 crore railway plan")
+    monkeypatch.setattr(requests, "post", reply("APPROVED", True)); reader.review([rumour])
+    monkeypatch.setattr(requests, "post", reply("ANNOUNCED", True)); reader.review([approved])
+    assert not rules.worth_reading(rumour) and not rules.worth_reading(approved)
+
+
+def test_rupee_sign_survives_a_feed_that_does_not_name_its_encoding(monkeypatch, capsys):
+    r = requests.Response()
+    r.status_code, r.encoding = 200, "ISO-8859-1"      # what requests assumes for text/xml with no charset
+    r._content = f"<rss><item><title>Cabinet approves ₹9,000 crore railway line</title><pubDate>{formatdate()}</pubDate></item></rss>".encode()
+    monkeypatch.setattr(requests, "get", lambda *a, **k: r)
+    monkeypatch.setattr(app, "FEEDS", ["https://example.com/rss"])
+    app.live()
+    assert "Rs 9,000 crore" in capsys.readouterr().out
