@@ -270,3 +270,61 @@ def test_another_country_that_uses_rupees(text, held):
     ("Cabinet approves two railway projects worth Rs 65,000 cr and Rs 500 cr", 65000)])
 def test_background_amounts_are_not_what_was_approved(text, crore):
     e = rules.event(text); assert e["size_crore"] == crore and rules.worth_reading(e) is (crore >= 5000)
+
+
+@pytest.mark.parametrize("headline", [
+    "BEL hopes to bag Rs 30,000 crore missile order",
+    "BEL expects to win Rs 30,000 crore defence order",
+    "BEL likely to bag Rs 30,000 crore missile order",
+    "MoD to sign Rs 9,000 crore missile contract",
+    "Railways plans Rs 9,000 crore Vande Bharat tender",
+    "Railways demands Rs 3 lakh crore budget allocation",
+    "Railways likely to get Rs 3 lakh crore budget allocation",
+    "Once operational, Rs 9,000 crore rail line will cut travel time",
+    "Rs 9,000 crore rail line not yet operational",
+    "Rs 9,000 crore solar plant non-operational for two years",
+    "One year after Cabinet approval, Rs 9,000 crore solar scheme yet to take off",
+    "Rs 9,000 crore solar scheme yet to be cleared by Cabinet",
+    "Ministry seeks approval from Cabinet for Rs 9,000 crore solar scheme",
+    "CAG flags Rs 9,000 crore loss in solar scheme approved by Cabinet",
+])
+def test_hopes_plans_and_old_approvals_are_not_steps_taken(headline): assert not rules.worth_reading(rules.event(headline))
+
+
+@pytest.mark.parametrize("headline, stage", [
+    ("Cabinet's nod to Rs 9,000 crore solar scheme", "APPROVED"),
+    ("Rs 9,000 crore solar scheme gets Cabinet's approval", "APPROVED"),
+    ("Rs 9,000 crore solar scheme receives approval from Cabinet", "APPROVED"),
+    ("Rs 9,000 crore solar scheme cleared by Union Cabinet", "APPROVED"),
+    ("Union Cabinet has given its approval to Rs 9,000 crore solar scheme", "APPROVED"),
+    ("Cabinet decisions: Rs 9,000 crore solar scheme approved", "APPROVED"),
+    ("Cabinet approves 9,000 crore solar scheme", "APPROVED"),
+    ("Cabinet approves Rs 90,000 million solar scheme", "APPROVED"),
+    ("BEL shares jump after winning Rs 9,000 crore defence order", "TENDERED"),
+    ("Defence Ministry inks Rs 9,000 crore pact for missiles", "TENDERED"),
+    ("Govt earmarks Rs 9,000 crore for green hydrogen", "BUDGETED"),
+    ("Govt sanctions Rs 9,000 crore for green hydrogen", "BUDGETED"),
+    ("NTPC commissions Rs 9,000 crore solar plant", "IMPLEMENTED"),
+])
+def test_more_ways_of_writing_a_step_taken(headline, stage):
+    e = rules.event(headline); assert (e["stage"], e["size_crore"]) == (stage, 9000) and rules.worth_reading(e)
+
+
+@pytest.mark.parametrize("headline", [
+    "Cabinet approves Rs 500 crore solar scheme to attract Rs 50,000 crore investment",
+    "Cabinet approves solar scheme with Rs 500 crore outlay, to draw Rs 50,000 crore investment",
+    "Cabinet approves Rs 500 crore solar scheme, will save Rs 30,000 crore in imports",
+])
+def test_money_a_scheme_hopes_to_bring_in_is_not_its_size(headline): assert rules.event(headline)["size_crore"] == 500
+
+
+@pytest.mark.parametrize("headline, size", [
+    ("Cabinet approves solar scheme to attract Rs 50,000 crore investment", 50000),      # the only amount there is
+    ("Cabinet approves 11.4 crore gas connections", 11.4),
+    ("Solar scheme reaches 9 crore farmers", None),
+])
+def test_other_amounts_are_read_as_before(headline, size): assert rules.size_crore(headline) == size or rules.headline_size(headline) == size
+
+
+def test_the_word_plan_before_a_tender_does_not_cancel_it():
+    assert rules.stage("Solar plan: SECI issues Rs 9,000 crore tender") == "TENDERED"
