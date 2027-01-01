@@ -328,3 +328,24 @@ def test_other_amounts_are_read_as_before(headline, size): assert rules.size_cro
 
 def test_the_word_plan_before_a_tender_does_not_cancel_it():
     assert rules.stage("Solar plan: SECI issues Rs 9,000 crore tender") == "TENDERED"
+
+
+@pytest.mark.parametrize("text", [
+    "Cabinet gives green signal to Rs 9,000 crore rail corridor", "Cabinet gives go ahead to Rs 9,000 crore rail corridor", "Cabinet gives thumbs up to Rs 9,000 crore rail corridor",
+    "Cabinet passes Rs 9,000 crore rail corridor proposal", "Rs 9,000 crore rail corridor gets green light from Cabinet", "Cabinet clearance for Rs 9,000 crore rail corridor"])
+def test_six_more_words_for_an_approval(text): assert rules.stage(text) == "APPROVED"
+
+
+@pytest.mark.parametrize("text", [
+    "Cabinet approval not needed for Rs 9,000 crore rail corridor: minister", "Cabinet clearance awaited for Rs 9,000 crore rail corridor", "Seeks Cabinet clearance for Rs 9,000 crore rail corridor",
+    "Operational efficiency: Railways saves Rs 9,000 crore on locomotive fuel", "Railway operational losses at Rs 9,000 crore", "SBI notified of Rs 9,000 crore solar loan default",
+    "Railways awarded best PSU; Rs 9,000 crore capex planned", "Scientist awarded for missile work; Rs 9,000 crore programme"])
+def test_the_same_words_in_another_sense(text): assert rules.stage_rank(rules.stage(text)) < rules.stage_rank("APPROVED")
+
+
+@pytest.mark.parametrize("text, stage", [("Solar park now operational", "IMPLEMENTED"), ("Metro rail contract awarded to L&T", "TENDERED"), ("New solar rules notified", "APPROVED")])
+def test_the_usual_sense_still_counts(text, stage): assert rules.stage(text) == stage
+
+
+def test_a_tender_nobody_bid_for_is_held():
+    assert headline.problem("Tender for Rs 9,000 crore transmission line gets no bids", "2027-01-01", datetime(2027, 1, 1, tzinfo=timezone.utc)).startswith("not an approval")

@@ -17,22 +17,22 @@ STAGES = ["RUMOUR", "ANNOUNCED", "APPROVED", "BUDGETED", "TENDERED", "IMPLEMENTE
 BODY = r"(?:cabinet(?: committee on (?:economic affairs|security)| panel)?|\bccea|\bccs|\bdac|defence acquisition council)"      # all of these can approve money
 # Whole words only: "loa" once matched "floating", "loan" and "download".
 WHEN = r"(?:today|yesterday|finally|formally|on \w+day|, [^,]{3,60},)"      # "Cabinet on Wednesday approved", "Cabinet, chaired by the PM, approves"
-BY_BODY = r"(?:(?:approved|cleared|okayed|ratified) by|(?:approval|nod|clearance|go-ahead) (?:from|of|by)) (?:the |union )*" + BODY
+BY_BODY = r"(?:(?:approved|cleared|okayed|ratified) by|(?:approval|nod|clearance|go[- ]ahead|green light|green signal) (?:from|of|by)) (?:the |union )*" + BODY
 STAGE_PATTERNS = [
-    ("IMPLEMENTED", r"(?<!to be )(?<!will be )(?<!be fully )(?<!to become )(?:commissioned|inaugurat|operational|disbursed)|\bcommissions (?:rs|₹)"),
-    ("TENDERED", r"\btender|\bbids? (?:are )?invited|\binvit(?:es?|ed|ing)\b.{0,25}\bbids?\b|\brfp\b|awarded|contract signed|order won|\bloas?\b|"
+    ("IMPLEMENTED", r"(?<!to be )(?<!will be )(?<!be fully )(?<!to become )(?:commissioned|inaugurat|operational(?! (?:efficienc|loss|cost|expense|performance|revenue|profit|ratio|surplus|guideline|issue))|disbursed)|\bcommissions (?:rs|₹)"),
+    ("TENDERED", r"\btender|\bbids? (?:are )?invited|\binvit(?:es?|ed|ing)\b.{0,25}\bbids?\b|\brfp\b|awarded(?! (?:for|as|(?:the )?(?:best|top))\b)|contract signed|order won|\bloas?\b|"
                  r"\b(?:bags?|wins?|secures?|bagging|winning|securing)\b.{0,60}(?<!court )\b(?:orders?|contracts?)\b|\b(?:awards?|signs?)\b.{0,60}\bcontracts?\b|"
                  r"\b(?:gets?|receives?|places?|signs?|inks?)\b.{0,15}(?:\brs\b|₹).{0,60}(?<!court )(?<!demand )(?<!tax )(?<!penalty )\b(?:orders?|contracts?|deals?|pacts?)\b"),
     ("BUDGETED", r"budget allocat|outlay of|crore allocated|earmark(?:s|ed)\b|sanctioned|\bsanctions (?:rs|₹)"),
-    ("APPROVED", BODY + rf"(?:['’]s)?(?: ?{WHEN})? (?:has |also |gives? |given |grants? |accords? |its |in-principle )*(?:approve[sd]|clear(?:s|ed)|okay(?:s|ed)|nod|approval|green[- ]?li(?:ght(?:s|ed)?|t)|go-ahead|aon|acceptance of necessity)\b|" + BY_BODY + "|" + BODY + r"(?: decisions?)?: .{0,80}\bapproved\b|\bccea\b|notified|\bgazette\b"),
+    ("APPROVED", BODY + rf"(?:['’]s)?(?: ?{WHEN})? (?:has |also |gives? |given |grants? |accords? |its |in-principle )*(?:approve[sd]|clear(?:s|ed)|okay(?:s|ed)|passe[sd]|nod|approval|clearance|green[- ]?li(?:ght(?:s|ed)?|t)|green signal|thumbs[- ]up|go[- ]ahead|aon|acceptance of necessity)\b|" + BY_BODY + "|" + BODY + r"(?: decisions?)?: .{0,80}\bapproved\b|\bccea\b|notified(?! of\b)|\bgazette\b"),
     ("ANNOUNCED", r"announce|unveil|launches|proposes|plans to|scheme for|mission"),
 ]
 # "Awaits cabinet nod" and "cabinet approval likely" are hopes, and a tender "set to be issued" is a plan. They are removed before reading the stage.
-PENDING = re.compile(r"\b(?:await\w*|seek\w*|sought|pending|needs?|for|to get|may get|no|without)\s+(?:the |union |final )*" + BODY + r"(?:['’]s)? (?:nod|approval)|"
+PENDING = re.compile(r"\b(?:await\w*|seek\w*|sought|pending|needs?|for|to get|may get|no|without)\s+(?:the |union |final )*" + BODY + r"(?:['’]s)? (?:nod|approval|clearance)|"
                      r"\b(?:await\w*|seek\w*|sought|pending|needs?|for|to get|may get|no|without)\s+(?:the |its |final )*(?:approval|nod|clearance|go-ahead) (?:from|of|by) (?:the |union )*" + BODY + r"|"
                      r"\b(?:to be|be|not|never) (?:approved|cleared|okayed|ratified) by (?:the |union )*" + BODY + r"|"
                      r"\b(?:years?|months?|decades?) (?:after|since) (?:the |union )*" + BODY + r" (?:nod|approval)|"
-                     + BODY + r" (?:nod|approval) (?:is )?(?:awaited|pending|soon|(?:likely|expected)(?! to))\b|"
+                     + BODY + r" (?:nod|approval|clearance) (?:is )?(?:awaited|pending|soon|not (?:needed|required|necessary)|(?:likely|expected)(?! to))\b|"
                      r"\bccea (?:to|may|will|likely to) \w+|"
                      r"\b(?:to|may|will|could) (?:soon )?(?:win|bag|secure|get|receive|sign|ink|place|award)\b[^;]{0,60}?\b(?:orders?|contracts?|deals?|pacts?)\b|"
                      r"\b(?:plans|planning|mulls|considers|readies) (?:to|an?|new|rs|₹)[^;]{0,60}?\btenders?\b|"

@@ -7,7 +7,7 @@ from email.utils import parsedate_to_datetime
 
 MAX_AGE_DAYS = 7
 NEEDS = {r"\bkavach\b": r"\brail|\btrain|\bloco|\bsignal|\btrack|\bstation|\bmetro\b"}   # Kavach is a train system and also a common name
-NOT_NEW_MONEY = re.compile(r"\bno (?:firm|company|bidder|taker)s?\b|\bunclaimed\b|\bno takers\b|\bfail(?:s|ed)? to\b|\blapses?\b", re.I)
+NOT_NEW_MONEY = re.compile(r"\bno (?:firm|company|bidder|taker|bid)s?\b|\bunclaimed\b|\bno takers\b|\bfail(?:s|ed)? to\b|\blapses?\b", re.I)
 # These use rupees and have cabinets too.
 ABROAD = re.compile(r"\b(?:pakistan|nepal|sri lanka|mauritius|bangladesh)(?:i|ese|n|['’]s)?\s+(?:federal |interim )?(?:cabinet|government|govt)\b|\bfederal cabinet\b|\becnec\b", re.I)
 
