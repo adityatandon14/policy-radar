@@ -58,7 +58,7 @@ PENDING = re.compile(r"\b(?:if|unless|despite|even after|when will|will|once) (?
                      r"\btenders? (?:for|worth) [^;]{0,60}?\b(?:likely\b(?! to)|(?:to|will|may) be (?:issued|floated|invited))|"
                      r"\bccea (?:to|may|will|likely to) \w+|"
                      r"\b(?:to|may|will|could|await\w*|expect\w*|hop\w+ for|no)\b (?:soon )?(?:get |receive |secure )?(?:an? |the )?letters? of (?:award|acceptance)\b|"
-                     r"\b(?:to|may|will|could) (?:soon )?(?:win|bag|secure|get|receive|sign|ink|place|award)\b[^;]{0,60}?\b(?:orders?|contracts?|deals?|pacts?)\b|"
+                     r"\b(?:to|may|will|could) (?:soon )?(?:win|bag|secure|get|receive|sign|ink|place|award)\b(?:(?!(?:\bas |: )(?:the |union )*" + BODY + r")[^;]){0,60}?\b(?:orders?|contracts?|deals?|pacts?)\b|"      # but in "Navy to get submarines as CCS clears Rs 36,000 crore deal" the deal is cleared
                      r"\bhop(?:eful|ing) of (?:winning|bagging|securing|getting)\b[^;]{0,60}?\b(?:orders?|contracts?|deals?)\b|"
                      r"\b(?:plans|planning|mulls|considers|readies) (?:to|an?|new|rs|₹)[^;]{0,60}?\btenders?\b|"
                      r"\b(?:demands?|wants?|seeks?|to get|may get)\b[^;]{0,60}?\bbudget allocat\w*|"

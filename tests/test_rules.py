@@ -899,3 +899,33 @@ def test_loans_idle_schemes_and_court_cases_are_not_new_money(title):
 ])
 def test_similar_words_about_real_money(title):
     assert headline.wrong_kind(title) is None and rules.worth_reading(rules.event(title))
+
+
+@pytest.mark.parametrize("headline", [
+    "Navy to get 3 more Scorpene submarines as CCS clears Rs 36,000 crore deal", "Navy to get submarines: CCS clears Rs 36,000 crore deal",
+    "Navy to get submarines as the Union Cabinet clears Rs 36,000 crore deal", "India to sign Rafale deal as Cabinet approves Rs 63,000 crore plan for 26 fighter jets",
+])
+def test_what_someone_is_to_get_does_not_hide_the_approval_after_it(headline):
+    e = rules.event(headline); assert e["stage"] == "APPROVED" and rules.worth_reading(e)
+
+
+@pytest.mark.parametrize("headline", [
+    "L&T to get Rs 70,000 crore submarine deal as Cabinet weighs bids", "HAL to get Rs 62,000 crore fighter jet order as MoD nears decision",
+    "Navy to get submarines as CCS set to clear Rs 36,000 crore deal", "Navy to sign Rs 36,000 crore submarine deal: sources", "Mazagon Dock to sign Rs 70,000 crore submarine deal, CCS approval next month",
+])
+def test_a_deal_still_to_come_is_not_an_approval(headline): assert rules.stage(headline) in ("RUMOUR", "ANNOUNCED")
+
+
+@pytest.mark.parametrize("headline, sector", [
+    ("CCS clears Rs 45,000 crore Prachand helicopter deal", "defense"), ("Cabinet clears Rs 6,900 crore artillery gun deal", "defense"), ("CCS clears Rs 15,000 crore AMCA stealth jet project", "defense"),
+    ("CCS approves Rs 26,000 crore next-generation corvettes", "defense"), ("Cabinet approves Rs 31,000 crore MQ-9B drone deal", "defense"), ("Cabinet approves Rs 6,000 crore rail link to Bhutan", "railways"),
+    ("Cabinet clears Rs 9,500 crore rail bridge over Ganga", "railways"), ("Cabinet okays Rs 9,000 crore rail network expansion", "railways"), ("Cabinet approves Rs 36,000 crore rail plan", "railways"),
+    ("Cabinet approves Rs 76,000 crore chipmaking plan", "electronics_semis"), ("Cabinet approves Rs 20,000 crore atomic power plants", "nuclear"), ("Cabinet approves Rs 24,000 crore electrolyzer plan", "renewables"),
+    ("Cabinet approves Rs 67,000 crore tap water scheme", "water_infra"), ("Cabinet approves Rs 18,100 crore plan for advanced chemistry cells", "ev_mobility"), ("Cabinet approves Rs 10,300 crore artificial intelligence mission", "data_centers_ai"),
+])
+def test_other_names_for_the_same_sectors(headline, sector):
+    e = rules.event(headline); assert e and e["sector"] == sector and rules.worth_reading(e)
+
+
+@pytest.mark.parametrize("headline", ["Cabinet approves Rs 9,000 crore water tank repair scheme", "Cabinet approves Rs 9,000 crore plan for guard rails on highways", "Cabinet approves Rs 9,000 crore film fund"])
+def test_words_that_only_look_like_a_sector(headline): assert rules.event(headline) is None
