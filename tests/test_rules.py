@@ -945,3 +945,42 @@ def test_comment_hoaxes_sales_and_court_awards_are_held_back(text): assert headl
     "Cabinet approves Rs 9,000 crore solar scheme that will have created 2 lakh jobs by 2030", "Public opinion aside, Cabinet approves Rs 9,000 crore nuclear plant", "Cabinet approves raising rail safety outlay to Rs 9,000 crore",
 ])
 def test_approvals_that_share_a_word_with_those_are_kept(text): assert not headline.wrong_kind(text) and rules.worth_reading(rules.event(headline.clean(text)))
+
+
+@pytest.mark.parametrize("text, size", [
+    ("FM provides Rs 2.5 lakh crore for railway capex in Budget", 250000), ("FM Sitharaman announces Rs 50,000 crore nuclear energy mission in Budget 2027", 50000), ("Budget 2027 LIVE: Rs 50,000 crore for nuclear mission, says FM", 50000),
+    ("Budget proposes Rs 50,000 crore outlay for semiconductor mission", 50000), ("Budget 2027: FM announces new Rs 9,000 crore chip fund", 9000), ("Budget 2027: Rs 9,000 crore chip fund announced", 9000),
+    ("Rs 9,000 crore chip fund announced in Union Budget 2027", 9000), ("Budget 2027 highlights: Rs 9,000 crore for nuclear, Rs 2.9 lakh crore for railways", 290000), ("Govt to spend Rs 9,000 crore on semiconductors: FM in Budget speech", 9000),
+    ("Budget 2027: Capex for railways at Rs 2.9 lakh crore", 290000), ("Budget 2027: Railways capex at record Rs 2.9 lakh crore", 290000), ("Budget 2027-28: Rs 2.9 lakh crore allocation for Indian Railways", 290000),
+    ("FM gives Rs 2.9 lakh crore to Railways in Budget", 290000), ("Union Budget: Defence outlay at Rs 7.9 lakh crore", 790000),
+])
+def test_more_ways_papers_write_budget_day(text, size):
+    e = rules.event(headline.clean(text)); assert (e["stage"], e["size_crore"]) == ("BUDGETED", size) and not headline.wrong_kind(text) and rules.worth_reading(e)
+
+
+@pytest.mark.parametrize("text", [
+    "FM may announce Rs 9,000 crore solar scheme in Budget 2027", "FM to announce Rs 9,000 crore nuclear package in Budget", "Ahead of Budget, FM announces Rs 9,000 crore solar review", "CII's budget memorandum proposes Rs 9,000 crore solar fund",
+    "Budget 2027: Jal Jeevan Mission allocation slashed to Rs 17,000 crore", "Budget 2027: Railways' revised estimate at Rs 2.5 lakh crore", "Rs 9,000 crore chip fund announced in Budget not yet launched",
+    "Rs 9,000 crore solar fund announced in last year's Budget remains on paper", "Rs 9,000 crore data centre announced by Reliance days after Budget", "Budget 2027: Tata Power outlay on solar at Rs 9,000 crore",
+    "Adani announces Rs 9,000 crore solar plant after Budget", "Budget 2027: Rs 9,000 crore chip fund to be announced", "Budget 2027: Railway stocks rally as Rs 2.5 lakh crore capex expected",
+])
+def test_wishes_cuts_and_company_plans_round_the_budget_are_not_money(text): assert headline.wrong_kind(text) or not rules.worth_reading(rules.event(headline.clean(text)))
+
+
+@pytest.mark.parametrize("text", [
+    "Deadline for Rs 7,000 crore nuclear tender extended to March", "Bid submission date for Rs 7,000 crore railway tender extended", "NTPC extends deadline for Rs 7,000 crore nuclear tender", "SECI postpones Rs 7,000 crore battery storage tender",
+    "Only two bids for Rs 7,000 crore railway tender", "Finance Ministry objects to Rs 24,000 crore solar scheme approved by Cabinet", "RBI flags risks in Rs 24,000 crore solar scheme approved by Cabinet",
+    "Farmers protest Rs 24,000 crore railway line approved by Cabinet",
+])
+def test_late_tenders_and_objections_are_held_back(text): assert headline.wrong_kind(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Farmers end protest as Cabinet approves Rs 9,000 crore railway line", "Cabinet approves Rs 9,000 crore solar scheme amid farmer protests", "Cabinet approves Rs 9,000 crore railway line, deadline extended to 2030",
+    "Cabinet approves solar mission worth 9,000 crore", "Cabinet approves nuclear mission of 9,000 crore", "Railways awards Rs 9,000 crore project to L&T",
+])
+def test_approvals_near_a_protest_or_a_deadline_and_amounts_without_rs(text): assert not headline.wrong_kind(text) and rules.event(headline.clean(text))["size_crore"] == 9000 and rules.worth_reading(rules.event(headline.clean(text)))
+
+
+@pytest.mark.parametrize("text", ["Railways may award Rs 9,000 crore project to L&T", "Railways to award Rs 9,000 crore project next month"])
+def test_an_award_still_to_come_is_not_one(text): assert not rules.worth_reading(rules.event(headline.clean(text)))
