@@ -440,3 +440,35 @@ def test_an_approval_dated_in_an_earlier_year_is_old(title, held):
 
 def test_transmission_is_not_a_mission():
     assert rules.stage("Power transmission losses fall") == "RUMOUR" and rules.stage("Green hydrogen mission") == "ANNOUNCED"
+
+
+# Real headlines from 2025 and 2026, found with a web search, that were misread or dropped
+@pytest.mark.parametrize("text,stage,size", [
+    ("Union Cabinet of India Approves ₹23,437 Crore Railway Projects to Boost Capacity", "APPROVED", 23437),
+    ("Cabinet approves ₹24,000-crore rail expansion projects in four states", "APPROVED", 24000),
+    ("Cabinet shows greenlight to expand Delhi-Ambala rail corridor at Rs 5,983 crore", "APPROVED", 5983),
+    ("Cabinet approves Rs 5,801-cr Lucknow Metro expansion", "APPROVED", 5801),
+    ("Defence Panel Clears Rs 2.12 Lakh Cr Arms Proposals", "APPROVED", 212000),
+    ("Defence Ministry clears ₹1.1 lakh crore military acquisitions, 98% sourcing from India", "APPROVED", 110000),
+    ("Def Ministry clears Rs 1.10L cr proposals for armed forces", "APPROVED", 110000),
+    ("Rs 4,666 crore defence push: MoD inks contracts for new torpedoes for Navy, CQB carbines for forces", "TENDERED", 4666),
+    ("RVNL Invites Rs. 2.97 bn Bid for Kolkata Metro Purple Line", "TENDERED", 297),
+    ("MMRDA seeks bids for Mumbai Metro Line 2B works", "TENDERED", None),
+    ("POWERGRID wins INR 430.67 crore transmission project under tariff-based competitive bidding", "TENDERED", 430.67),
+    ("India signs 19.9 billion rupees defence deal with Mazagon Dock Shipbuilders", "TENDERED", 1990),
+    ("Defence Budget Soars to ₹7.85 Lakh Crore; Big Bets on Electronics & Railways", "BUDGETED", 785000),
+    ("Indian Railways receives Rs 2.81L crore in Union Budget 2026", "BUDGETED", 281000),
+    ("Cabinet Approves Ambitious IndiaAI Mission to Strengthen the AI Innovation Ecosystem", "APPROVED", None),
+])
+def test_real_headlines_that_were_misread(text, stage, size):
+    e = rules.event(text)
+    assert e and e["stage"] == stage and e["size_crore"] == (pytest.approx(size) if size else None)
+
+
+@pytest.mark.parametrize("text", [
+    "MoD awaits Cabinet nod for Rs 62,000 crore Tejas deal", "Defence Ministry approval awaited for Rs 30,000 crore missile order",
+    "MoD to clear Rs 70,000 crore submarine deal next week", "Defence Ministry yet to approve Rs 30,000 crore drone and missile plan",
+    "Defence Ministry clears dues of Rs 6,000 crore to HAL", "Defence Ministry clears air on Rs 9,000 crore missile row",
+    "Finance Ministry Clears 70,000 Crore Project-75I Submarine Deal for Indian Navy", "India nears Rs 80,000 crore submarine deal",
+])
+def test_defence_steps_that_are_not_approvals(text): assert not rules.worth_reading(rules.event(text))

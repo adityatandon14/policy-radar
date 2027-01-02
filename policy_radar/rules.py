@@ -16,7 +16,7 @@ DATA = Path(__file__).resolve().parent.parent / "data"
 
 # A minister talking and a cabinet approving money are different things. Order matters.
 STAGES = ["RUMOUR", "ANNOUNCED", "APPROVED", "BUDGETED", "TENDERED", "IMPLEMENTED"]
-BODY = r"(?:cabinet(?: committee on (?:economic affairs|security)| panel)?|\bccea|\bccs|\bdac|defence acquisition council)"      # all of these can approve money
+BODY = r"(?:cabinet(?: committee on (?:economic affairs|security)| panel)?(?: of india)?|\bccea|\bccs|\bdac|defen[cs]e acquisition council|\b(?:defen[cs]e|def) (?:ministry|panel)|\bmod)"      # all of these can approve money
 # Whole words only: "loa" once matched "floating", "loan" and "download".
 WHEN = r"(?:today|yesterday|finally|formally|on \w+day|, [^,]{3,60},)"      # "Cabinet on Wednesday approved", "Cabinet, chaired by the PM, approves"
 BY_BODY = r"(?:(?:approved|cleared|okayed|ratified) by|(?:approval|nod|clearance|go[- ]ahead|green light|green signal) (?:from|of|by)) (?:the |union )*" + BODY
@@ -24,12 +24,12 @@ STAGE_PATTERNS = [
     ("IMPLEMENTED", r"(?<!to be )(?<!will be )(?<!be fully )(?<!to become )(?:commissioned|inaugurat|operational(?! (?:efficienc|loss|cost|expense|performance|revenue|profit|ratio|surplus|guideline|issue))|disbursed)|\bcommissions (?:rs|₹)"),
     ("TENDERED", r"\btender|\bbids? (?:are )?invited|\binvit(?:es?|ed|ing)\b.{0,25}\bbids?\b|\brfp\b|awarded(?! (?:for|as|(?:the )?(?:best|top))\b)|contract signed|order won|\border wins?\b(?! hopes?\b)|\bwins\b.{0,15}(?:\brs\b|₹).{0,60}\b(?:bids?|auctions?)\b|\bloas?\b|"
                  r"\b(?:bags?|wins?|secures?|bagging|winning|securing)\b.{0,60}(?<!court )\b(?:orders?|contracts?)\b|\b(?:awards?|signs?)\b.{0,60}\bcontracts?\b|"
-                 r"\b(?:gets?|receives?|places?|signs?|inks?)\b.{0,15}(?:\brs\b|₹).{0,60}(?<!court )(?<!demand )(?<!tax )(?<!penalty )\b(?:orders?|contracts?|deals?|pacts?)\b|\bletters? of award\b|"
+                 r"\b(?:gets?|receives?|places?|signs?|inks?)\b.{0,15}(?:\brs\b|₹).{0,60}(?<!court )(?<!demand )(?<!tax )(?<!penalty )\b(?:orders?|contracts?|deals?|pacts?)\b|\bletters? of award\b|(?:\brs\b|₹).{0,60}\b(?:mod|ministry|govt|government|india) (?:signs|inks) (?:contracts?|deals?|pacts?)\b|\bseeks bids\b|"
                  r"\b(?:bags|wins|secures) (?!(?:\w+ )?(?:approvals?|nod|clearance|award|praise|loans?|funding|finance|case)\b)(?=.{0,80}(?:\brs\b|₹)).{0,60}\bprojects?\b"),
-    ("BUDGETED", r"budget allocat|\ballocates (?:rs|₹)|(?<!be )\ballocated (?:rs|₹)|\bsets aside (?:rs|₹)|\bgets (?:a )?(?:record )?(?:rs|₹).{0,60}\bin (?:the )?(?:union )?budget\b|\bbudget\b.{0,40}\bgets (?:a )?(?:record )?(?:rs|₹)|"
-                 r"\b(?:budget|allocation|outlay|capex)(?: for [\w ]{3,40}?)? (?:hiked|raised|increased|doubled|enhanced)\b.{0,15}\bto (?:rs|₹)|\bbudget 20\d\d(?:-\d\d)?: (?:rs|₹)[^;]{0,25}crore for\b(?!.*\b(?:likely|expected|sought|demand))|"
+    ("BUDGETED", r"budget allocat|\ballocates (?:rs|₹)|(?<!be )\ballocated (?:rs|₹)|\bsets aside (?:rs|₹)|\b(?:gets|receives) (?:a )?(?:record )?(?:rs|₹).{0,60}\bin (?:the )?(?:union )?budget\b|\bbudget\b.{0,40}\bgets (?:a )?(?:record )?(?:rs|₹)|"
+                 r"\b(?:budget|allocation|outlay|capex)(?: for [\w ]{3,40}?)? (?:hiked|raised|increased|doubled|enhanced|soars|rises|jumps|climbs)\b.{0,15}\bto (?:rs|₹)|\bbudget 20\d\d(?:-\d\d)?: (?:rs|₹)[^;]{0,25}crore for\b(?!.*\b(?:likely|expected|sought|demand))|"
                  + BODY + r"(?:[^;:]{0,80},)? (?:raises|hikes|doubles|increases|enhances) (?:the )?outlay\b.{0,60}(?:rs|₹)|outlay of|crore allocated|earmark(?:s|ed)\b|sanctioned|\bsanctions (?:rs|₹)"),
-    ("APPROVED", BODY + rf"(?:['’]s)?(?: (?:led|headed|chaired) by [^,:;]{{2,40}}?)?(?: ?{WHEN})? (?:has |on \w+day |also |gives? |given |grants? |accords? |its |in-principle |final |formal )*(?:approve[sd]|clear(?:s|ed)|ok(?:ay)?(?:s|ed)|passe[sd]|nods?|approval|clearance|green[- ]?li(?:ght(?:s|ed)?|t)|green signal|thumbs[- ]up|go[- ]ahead|aon|acceptance of necessity)\b|" + BY_BODY + "|" + BODY + r"(?: (?:decisions?|meeting|meet))?(?: today)?: .{0,80}(?<!be )(?<!get )\bapproved\b|\bccea\b|notified(?! of\b)|\bgazette\b"),
+    ("APPROVED", BODY + rf"(?:['’]s)?(?: (?:led|headed|chaired) by [^,:;]{{2,40}}?)?(?: ?{WHEN})? (?:has |on \w+day |also |gives? |given |grants? |accords? |shows? |its |in-principle |final |formal )*(?:approve[sd]|clear(?:s|ed)(?! (?:(?:the )?air\b|(?:\w+ )?(?:dues|arrears|bills|doubts|backlog)\b))|ok(?:ay)?(?:s|ed)|passe[sd]|nods?|approval|clearance|green[- ]?li(?:ght(?:s|ed)?|t)|green signal|thumbs[- ]up|go[- ]ahead|aon|acceptance of necessity)\b|" + BY_BODY + "|" + BODY + r"(?: (?:decisions?|meeting|meet))?(?: today)?: .{0,80}(?<!be )(?<!get )\bapproved\b|\bccea\b|notified(?! of\b)|\bgazette\b"),
     ("ANNOUNCED", r"announce|unveil|launches|proposes|plans to|scheme for|\bmissions?\b"),
 ]
 # "Awaits cabinet nod" and "cabinet approval likely" are hopes, and a tender "set to be issued" is a plan. They are removed before reading the stage.
@@ -53,6 +53,7 @@ PENDING = re.compile(r"\b(?:await\w*|seek\w*|sought|pending|needs?|for|to get|ma
 _RS, _NUMBER, _UNIT, _TO = r"(?:\brs\.?|₹|\binr|\brupees|\bworth|\b(?:approves|clears)(?= \d)|\bcost(?:s|ing| of)(?= \d))\s*", r"\d[\d,]*(?:\.\d+)?", r"(?:la(?:kh|c)s?|l)[-\s]+cr(?:ores?)?\b|k[-\s]*cr(?:ores?)?\b|thousand[-\s]+cr(?:ores?)?\b|trillion|trn\b|tn\b|crore|cr\b|bn|billion|million", r"\s*(?:[-–—]|to\b)\s*"
 # "Rs 20,000-25,000 crore" is one amount, and so is "Rs 20,000 crore to Rs 25,000 crore". The lower end counts.
 SIZE = re.compile(rf"{_RS}({_NUMBER})(?:{_TO}(?:{_RS})?{_NUMBER})?[-\s]*({_UNIT})(?:s?{_TO}{_RS}({_NUMBER})[-\s]*({_UNIT}))?", re.I)
+RUPEES_LAST = re.compile(rf"(?<![\w.,])(?<!rs )(?<!₹)({_NUMBER}[-\s]*(?:{_UNIT}))[-\s]+rupees?\b", re.I)      # "19.9 billion rupees", the way Reuters writes it
 # A corruption story about a scheme is not good news for the scheme.
 BAD_NEWS = re.compile(
     r"on hold|\bcancel|\bscrap(?:s|ped)\b|defer(?:s|red)\b|stalled|withdr(?:aws|awn|ew)\b|shelve[sd]\b|delays?\b|put off|reject(?:s|ed)\b|struck down|opposes|\bquash(?:es|ed)\b|\bannul(?:s|led)\b|\brevok(?:es|ed)\b|\bterminat(?:es|ed)\b|irregularit|"
@@ -71,7 +72,7 @@ def sectors() -> dict:
 
 
 def stage(text: str) -> str:
-    low = PENDING.sub(" ", text.lower())
+    low = PENDING.sub(" ", re.sub(r"\binr\b", "rs", RUPEES_LAST.sub(r"Rs \1", text).lower()))
     return next((s for s, pattern in STAGE_PATTERNS if re.search(pattern, low)), "RUMOUR")
 
 
@@ -90,6 +91,7 @@ def size_crore(text: str) -> float | None:
         if unit == "million":
             return value / 10
         return value * 100 if unit in ("bn", "billion") else value      # the amount is in rupees: 1 billion = 100 crore
+    text = RUPEES_LAST.sub(r"Rs \1", text)
     found = []
     for m in SIZE.finditer(text):
         low, high = crore(m[1], m[2]), crore(m[3], m[4]) if m[3] else 0
