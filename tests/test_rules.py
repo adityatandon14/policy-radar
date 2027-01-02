@@ -472,3 +472,26 @@ def test_real_headlines_that_were_misread(text, stage, size):
     "Finance Ministry Clears 70,000 Crore Project-75I Submarine Deal for Indian Navy", "India nears Rs 80,000 crore submarine deal",
 ])
 def test_defence_steps_that_are_not_approvals(text): assert not rules.worth_reading(rules.event(text))
+
+
+# More real headlines from a web search on 2 January 2027
+@pytest.mark.parametrize("text,sector,stage,size", [
+    ("Cabinet approves Rs 14,500 crore Viability Gap Funding scheme for development of 92 GWh Grid-Scale Energy Storage Systems", "renewables", "APPROVED", 14500),
+    ("Indian Railways: 3 multitracking projects worth Rs 10,783 cr okayed", "railways", "APPROVED", 10783),
+    ("Rs 20,804-crore rail expansion approved", "railways", "APPROVED", 20804),
+    ("Capital acquisition proposals worth Rs 1.10 lakh crore for defence forces cleared", "defense", "APPROVED", 110000),
+    ("NCT clears Rs 9,980 crore transmission schemes in Eastern and Western regions", "power_grid", "APPROVED", 9980),
+    ("POWERGRID gets Rs 31,427 crore Leh transmission scheme to evacuate 7.5 GW renewable power", "power_grid", "TENDERED", 31427),
+    ("Cabinet extends Jal Jeevan Mission, boosts outlay to Rs 8.69 lakh crore", "water_infra", "BUDGETED", 869000),
+])
+def test_more_real_headlines_that_were_misread(text, sector, stage, size):
+    e = rules.event(text)
+    assert e and (e["sector"], e["stage"]) == (sector, stage) and e["size_crore"] == pytest.approx(size) and rules.worth_reading(e)
+
+
+@pytest.mark.parametrize("text", [
+    "Rs 9,000 crore solar project yet to be approved", "Rs 9,000 crore rail project not approved", "Rs 9,000 crore metro project may be cleared", "Rs 9,000 crore solar dues cleared",
+    "Rs 9,000 crore loan for Chennai Metro approved", "Why the Rs 9,000 crore rail project was never approved", "Rs 9,000 crore solar project to get approved", "How was the Rs 9,000 crore solar project cleared",
+    "Ladakh gets Rs 9,000 crore transmission scheme proposal", "NCT to clear Rs 9,980 crore transmission schemes", "Rs 9,000 crore solar project awaits nod, land cleared", "Rs 9,000 crore railway line: half of land cleared",
+])
+def test_an_approval_with_nobody_named_has_to_be_plain(text): assert not rules.worth_reading(rules.event(text))

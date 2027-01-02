@@ -16,20 +16,22 @@ DATA = Path(__file__).resolve().parent.parent / "data"
 
 # A minister talking and a cabinet approving money are different things. Order matters.
 STAGES = ["RUMOUR", "ANNOUNCED", "APPROVED", "BUDGETED", "TENDERED", "IMPLEMENTED"]
-BODY = r"(?:cabinet(?: committee on (?:economic affairs|security)| panel)?(?: of india)?|\bccea|\bccs|\bdac|defen[cs]e acquisition council|\b(?:defen[cs]e|def) (?:ministry|panel)|\bmod)"      # all of these can approve money
+BODY = r"(?:cabinet(?: committee on (?:economic affairs|security)| panel)?(?: of india)?|\bccea|\bccs|\bdac|defen[cs]e acquisition council|\b(?:defen[cs]e|def) (?:ministry|panel)|\bmod|\bnct(?! of\b))"      # all of these can approve money
 # Whole words only: "loa" once matched "floating", "loan" and "download".
 WHEN = r"(?:today|yesterday|finally|formally|on \w+day|, [^,]{3,60},)"      # "Cabinet on Wednesday approved", "Cabinet, chaired by the PM, approves"
+# "Rs 20,804-crore rail expansion approved", with nobody named. Only at the end of a headline, and only if nothing in it says "not yet".
+PLAIN = r"(?:^|: )(?!(?:how|why|when|was|is|did)\b)(?!.*\b(?:dues|arrears|loans?|land|bills?)\b)(?:[^:;,]|,(?=\d))*(?:\brs\b|₹)(?:[^:;,]|,(?=\d))*(?<! be)(?<! get)(?<! not)(?<! yet)(?<! never)(?<! being) (?:approved|okayed|cleared)\s*$"
 BY_BODY = r"(?:(?:approved|cleared|okayed|ratified) by|(?:approval|nod|clearance|go[- ]ahead|green light|green signal) (?:from|of|by)) (?:the |union )*" + BODY
 STAGE_PATTERNS = [
     ("IMPLEMENTED", r"(?<!to be )(?<!will be )(?<!be fully )(?<!to become )(?:commissioned|inaugurat|operational(?! (?:efficienc|loss|cost|expense|performance|revenue|profit|ratio|surplus|guideline|issue))|disbursed)|\bcommissions (?:rs|₹)"),
     ("TENDERED", r"\btender|\bbids? (?:are )?invited|\binvit(?:es?|ed|ing)\b.{0,25}\bbids?\b|\brfp\b|awarded(?! (?:for|as|(?:the )?(?:best|top))\b)|contract signed|order won|\border wins?\b(?! hopes?\b)|\bwins\b.{0,15}(?:\brs\b|₹).{0,60}\b(?:bids?|auctions?)\b|\bloas?\b|"
                  r"\b(?:bags?|wins?|secures?|bagging|winning|securing)\b.{0,60}(?<!court )\b(?:orders?|contracts?)\b|\b(?:awards?|signs?)\b.{0,60}\bcontracts?\b|"
                  r"\b(?:gets?|receives?|places?|signs?|inks?)\b.{0,15}(?:\brs\b|₹).{0,60}(?<!court )(?<!demand )(?<!tax )(?<!penalty )\b(?:orders?|contracts?|deals?|pacts?)\b|\bletters? of award\b|(?:\brs\b|₹).{0,60}\b(?:mod|ministry|govt|government|india) (?:signs|inks) (?:contracts?|deals?|pacts?)\b|\bseeks bids\b|"
-                 r"\b(?:bags|wins|secures) (?!(?:\w+ )?(?:approvals?|nod|clearance|award|praise|loans?|funding|finance|case)\b)(?=.{0,80}(?:\brs\b|₹)).{0,60}\bprojects?\b"),
+                 r"\b(?:bags|wins|secures) (?!(?:\w+ )?(?:approvals?|nod|clearance|award|praise|loans?|funding|finance|case)\b)(?=.{0,80}(?:\brs\b|₹)).{0,60}\b(?:projects?|transmission schemes?)\b|\bpower ?grid (?:corp(?:oration)? )?gets (?:rs|₹).{0,60}\btransmission (?:projects?|schemes?)\b"),
     ("BUDGETED", r"budget allocat|\ballocates (?:rs|₹)|(?<!be )\ballocated (?:rs|₹)|\bsets aside (?:rs|₹)|\b(?:gets|receives) (?:a )?(?:record )?(?:rs|₹).{0,60}\bin (?:the )?(?:union )?budget\b|\bbudget\b.{0,40}\bgets (?:a )?(?:record )?(?:rs|₹)|"
                  r"\b(?:budget|allocation|outlay|capex)(?: for [\w ]{3,40}?)? (?:hiked|raised|increased|doubled|enhanced|soars|rises|jumps|climbs)\b.{0,15}\bto (?:rs|₹)|\bbudget 20\d\d(?:-\d\d)?: (?:rs|₹)[^;]{0,25}crore for\b(?!.*\b(?:likely|expected|sought|demand))|"
-                 + BODY + r"(?:[^;:]{0,80},)? (?:raises|hikes|doubles|increases|enhances) (?:the )?outlay\b.{0,60}(?:rs|₹)|outlay of|crore allocated|earmark(?:s|ed)\b|sanctioned|\bsanctions (?:rs|₹)"),
-    ("APPROVED", BODY + rf"(?:['’]s)?(?: (?:led|headed|chaired) by [^,:;]{{2,40}}?)?(?: ?{WHEN})? (?:has |on \w+day |also |gives? |given |grants? |accords? |shows? |its |in-principle |final |formal )*(?:approve[sd]|clear(?:s|ed)(?! (?:(?:the )?air\b|(?:\w+ )?(?:dues|arrears|bills|doubts|backlog)\b))|ok(?:ay)?(?:s|ed)|passe[sd]|nods?|approval|clearance|green[- ]?li(?:ght(?:s|ed)?|t)|green signal|thumbs[- ]up|go[- ]ahead|aon|acceptance of necessity)\b|" + BY_BODY + "|" + BODY + r"(?: (?:decisions?|meeting|meet))?(?: today)?: .{0,80}(?<!be )(?<!get )\bapproved\b|\bccea\b|notified(?! of\b)|\bgazette\b"),
+                 + BODY + r"(?:[^;:]{0,80},)? (?:raises|hikes|boosts|doubles|increases|enhances) (?:the )?outlay\b.{0,60}(?:rs|₹)|outlay of|crore allocated|earmark(?:s|ed)\b|sanctioned|\bsanctions (?:rs|₹)"),
+    ("APPROVED", BODY + rf"(?:['’]s)?(?: (?:led|headed|chaired) by [^,:;]{{2,40}}?)?(?: ?{WHEN})? (?:has |on \w+day |also |gives? |given |grants? |accords? |shows? |its |in-principle |final |formal )*(?:approve[sd]|clear(?:s|ed)(?! (?:(?:the )?air\b|(?:\w+ )?(?:dues|arrears|bills|doubts|backlog)\b))|ok(?:ay)?(?:s|ed)|passe[sd]|nods?|approval|clearance|green[- ]?li(?:ght(?:s|ed)?|t)|green signal|thumbs[- ]up|go[- ]ahead|aon|acceptance of necessity)\b|" + BY_BODY + "|" + PLAIN + "|" + BODY + r"(?: (?:decisions?|meeting|meet))?(?: today)?: .{0,80}(?<!be )(?<!get )\bapproved\b|\bccea\b|notified(?! of\b)|\bgazette\b"),
     ("ANNOUNCED", r"announce|unveil|launches|proposes|plans to|scheme for|\bmissions?\b"),
 ]
 # "Awaits cabinet nod" and "cabinet approval likely" are hopes, and a tender "set to be issued" is a plan. They are removed before reading the stage.
