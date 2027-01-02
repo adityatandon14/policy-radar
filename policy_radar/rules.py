@@ -31,7 +31,7 @@ DEFENCE_BUY = r"\b(?:govt|government|centre|india|rajnath(?: singh)?[- ]led coun
 STAGE_PATTERNS = [
     ("IMPLEMENTED", r"(?<!to be )(?<!will be )(?<!be fully )(?<!to become )(?:commissioned|inaugurat|operational(?! (?:efficienc|loss|cost|expense|performance|revenue|profit|ratio|surplus|guideline|issue))|disbursed)|\bcommissions (?:rs|₹)"),
     ("TENDERED", r"\btender|\bbids? (?:are )?invited|\binvit(?:es?|ed|ing)\b.{0,25}\bbids?\b|\brfp\b|awarded(?! (?:for|as|(?:the )?(?:best|top))\b)|contract signed|order won|\border wins?\b(?! hopes?\b)|\bwins\b.{0,15}(?:\brs\b|₹).{0,60}\b(?:bids?|auctions?)\b|\bloas?\b|"
-                 r"\b(?:bags?|wins?|secures?|bagging|winning|securing)\b.{0,60}(?<!court )\b(?:orders?|contracts?)\b|(?<!to )(?<!may )(?<!will )(?<!could )\b(?:awards?|signs?|inks?|seals?)\b.{0,60}\bcontracts?\b|\b(?:mod|ministry|govt|government|india) (?:signs|inks|seals) (?:\w+ )?(?<!loan )deals? (?:with|for)\b.{0,90}\bworth (?:rs|₹)|"
+                 r"\b(?:bags?|wins?|secures?|bagging|winning|securing)\b.{0,60}(?<!court )\b(?:orders?|contracts?)\b|(?<!to )(?<!may )(?<!will )(?<!could )\b(?:awards?|signs?|inks?|seals?)\b.{0,60}\bcontracts?\b|\b(?:mod|ministry|govt|government|india) (?:signs|inks|seals) (?:\w+ )?(?<!loan )deals? (?:with|for)\b.{0,90}\bworth (?:rs|₹)|\b(?:mod|ministry|govt|government|india) seals (?:an? )?(?:rs|₹).{0,60}(?<!loan )\bdeals?\b|"
                  r"\b(?<!hopes of )(?:gets?|receives?|receiving|places?|signs?|inks?)\b.{0,15}(?:\brs\b|₹).{0,60}(?<!court )(?<!demand )(?<!tax )(?<!penalty )\b(?:orders?|contracts?|deals?|pacts?)\b|\bletters? of award\b|(?:\brs\b|₹).{0,60}\b(?:mod|ministry|govt|government|india) (?:signs|inks) (?:contracts?|deals?|pacts?)\b|\bseeks bids\b|"
                  r"\b(?:bags|wins|secures) (?!(?:\w+ )?(?:approvals?|nod|clearance|award|praise|loans?|funding|finance|case)\b)(?=.{0,80}(?:\brs\b|₹)).{0,60}\b(?:projects?|transmission schemes?)\b|\bpower ?grid (?:corp(?:oration)? )?gets (?:rs|₹).{0,60}\btransmission (?:projects?|schemes?)\b"),
     ("BUDGETED", r"budget allocat|\ballocates (?:rs|₹)|(?<!be )\ballocated (?:rs|₹)|\bsets aside (?:rs|₹)|\b(?:gets|receives) (?:a )?(?:record )?(?:rs|₹).{0,60}\bin (?:the )?(?:union )?budget\b|\bbudget\b.{0,40}\bgets (?:a )?(?:record )?(?:rs|₹)|"
@@ -112,7 +112,10 @@ def size_crore(text: str) -> float | None:
 
 
 # "To attract Rs 50,000 crore investment" is a hope about other people's money, not the size of the scheme.
-HOPED_FOR = re.compile(r"\b(?:to|will|may|could|would)\s+(?:help\s+)?(?:attract|draw|save|bring in|generate|mobili[sz]e|unlock|trigger|spur|catalyse)\b[^;]{0,30}?" + SIZE.pattern, re.I)
+HOPED_FOR = re.compile(r"\b(?:to|will|may|could|would)\s+(?:help\s+)?(?:attract|draw|save|bring in|generate|mobili[sz]e|unlock|trigger|spur|catalyse)\b[^;]{0,30}?" + SIZE.pattern
+                       + r"|\b(?:expected|projected|estimated|targeted|private) investments? (?:of |worth )?" + SIZE.pattern + r"|\b(?:eyes|eyeing|targets|targeting) " + SIZE.pattern + r"[^;,]{0,20}?\binvestments?\b|" + SIZE.pattern + r" investment (?:target|goal|expected|likely)\b", re.I)
+# "Rs 500 crore more for the Rs 24,000 crore solar PLI": the second amount is the older, bigger scheme it belongs to.
+BIGGER_SCHEME = re.compile(rf"(?P<approved>{SIZE.pattern}(?:(?!\band\b)[^;:,]){{0,60}}?)\b(?:for|in|under|within|(?:as )?part of|to replace|replacing|of) (?:the |its |an? )?{SIZE.pattern}(?=[^;:,]{{0,40}}\b(?:scheme|mission|programme|program|pli|plan|package|project)\b)", re.I)
 
 # A company's order book, its market value or a day's rally on the stock market isn't the size of the policy.
 _WEALTH = r"(?:order ?book|m-?cap|market[- ](?:cap(?:itali[sz]ation)?|value)|turnover|(?<!share of )\b(?:revenue|profit)|investors? (?:gain|lose|add)|\b(?:saves|saved|earns|earned)\b|nifty|sensex)"
@@ -122,7 +125,7 @@ OTHER_AMOUNT = re.compile(rf"\b{_WEALTH}s?\b(?!-)[^;,]{{0,40}}?{SIZE.pattern}|{S
 def headline_size(headline: str) -> float | None:
     """The amount that was approved. "Cabinet approves Rs 500 crore line; rail budget is Rs 2.65 lakh crore" is about Rs 500 crore.
     If no part of the headline has both an approval and an amount, the largest amount counts."""
-    headline = OTHER_AMOUNT.sub(" ", headline)
+    headline = BIGGER_SCHEME.sub(r"\g<approved>", OTHER_AMOUNT.sub(" ", headline))
     rest = HOPED_FOR.sub(" ", headline)
     headline = rest if size_crore(rest) else headline
     for part in re.split(r"[;|]|\.\s|:\s|\s[-–—]\s|,?\s(?:while|whereas|after|days after)\s", headline):

@@ -40,9 +40,12 @@ def live() -> int:
             e = rules.event(headline.clean(title), day=today)
             if e and not e["bad_news"]:
                 kept.append(e)
-    events = sorted(rules.merge(kept), key=lambda e: (-rules.stage_rank(e["stage"]), -(e["size_crore"] or 0)))
+    events = sorted(rules.merge(kept), key=lambda e: (not rules.worth_reading(e), -rules.stage_rank(e["stage"]), -(e["size_crore"] or 0)))
     print(f"{len(events)} events, {held} headlines held back as old or off-topic\n")
-    print("\n\n".join(show(e) for e in events[:10]))
+    shown = max(10, sum(map(rules.worth_reading, events)))      # never cut one that is worth reading
+    print("\n\n".join(show(e) for e in events[:shown]))
+    if len(events) > shown:
+        print(f"\n{len(events) - shown} more, none of them worth reading")
     return int(failed == len(FEEDS))                    # "0 events" with every feed down is not a quiet day
 
 

@@ -588,7 +588,7 @@ def test_words_that_only_look_like_those_sectors(title): assert rules.event(titl
 
 
 @pytest.mark.parametrize("title, reason", [
-    ("L&T bags Rs 9,000 crore railway order in Saudi Arabia", "another country"), ("Adani wins Rs 9,000 crore smart meter contract from Bangladesh", "another country"), ("KEC secures Rs 9,000 crore transmission orders in UAE, Oman", "another country"),
+    ("L&T bags Rs 9,000 crore railway order in Saudi Arabia", "another country"), ("Adani wins Rs 9,000 crore smart meter contract from Bangladesh", "another country"), ("L&T bags mega order of Rs 10,000-15,000 crore from Middle East for solar", "another country"), ("KEC secures Rs 9,000 crore transmission orders in UAE, Oman", "another country"),
     ("Cabinet approved Rs 9,000 crore rail line last month, work begins", "looks back"), ("Rs 9,000 crore rail line, approved by Cabinet last week, to boost Bihar", None), ("Cabinet approves Rs 9,000 crore rail line to Nepal", None),
     ("HAL bags Rs 9,000 crore Tejas order, in talks with UAE", None), ("Cabinet approves Rs 9,000 crore rail line announced last month", None)])
 def test_orders_abroad_and_last_months_approvals_are_held_back(title, reason): assert (headline.wrong_kind(title) or "").startswith(reason) if reason else headline.wrong_kind(title) is None
@@ -598,3 +598,60 @@ def test_a_rise_counts_as_the_new_amount():
     assert rules.headline_size("Cabinet approves raising rail line cost from Rs 4,000 crore to Rs 7,000 crore") == 7000
     assert rules.headline_size("Cabinet approves Rs 4,000 crore to Rs 7,000 crore rail plan") == 4000      # a range
     assert rules.headline_size("Cabinet approves cutting rail outlay from Rs 9,000 crore to Rs 7,000 crore") == 7000
+
+
+def test_small_tenders_do_not_push_a_big_approval_off_the_list(monkeypatch, capsys):
+    """`live` prints ten. It sorted by stage alone, so ten small orders hid a Rs 20,000 crore approval."""
+    now = formatdate(usegmt=True)
+    titles = [f"RVNL wins Rs {n * 100} crore railway order" for n in (1, 2, 3, 4, 6, 8, 11, 15, 20, 27, 36)] + ["Cabinet approves Rs 20,000 crore nuclear mission"]
+    feed = "<rss>" + "".join(f"<item><title>{t}</title><pubDate>{now}</pubDate></item>" for t in titles) + "</rss>"
+
+    class Reply:
+        content = feed.encode()
+        def raise_for_status(self): pass
+    monkeypatch.setattr(app, "FEEDS", ["https://a.example/feed"])
+    monkeypatch.setattr(app.requests, "get", lambda *a, **k: Reply())
+    assert app.main(["live"]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("12 events") and out.index("nuclear mission") < out.index("RVNL") and "2 more" in out
+
+
+@pytest.mark.parametrize("text", [
+    "Three years after Cabinet approved Rs 76,000 crore semiconductor scheme, where are the chips?",
+    "Five years since Union Cabinet cleared Rs 19,500 crore solar scheme",
+    "Defence Ministry clears Rs 20,000 crore pending payments to HAL",
+    "Cabinet approves Rs 6,000 crore write-off of solar dues",
+    "Parliament panel asks why Rs 10,000 crore allocated for railway safety went unused",
+    "SECI re-issues Rs 6,000 crore battery storage tender for third time",
+    "Railways re-tenders Rs 6,000 crore rail line project",
+])
+def test_old_or_returned_money_is_held_back(text):
+    assert headline.problem(text, TODAY, NOW) or not rules.worth_reading(rules.event(text))
+
+
+@pytest.mark.parametrize("text", [
+    "MoD seals Rs 63,000 crore deal for 26 Rafale Marine jets",
+    "Days after Cabinet approved solar scheme, SECI issues Rs 9,000 crore solar tender",
+    "Cabinet approves Rs 9,000 crore solar mission two years after pilot",
+    "After re-tender, L&T wins Rs 7,000 crore railway order",
+    "Three months after Cabinet approval, tender out for Rs 9,000 crore rail line",
+    "Cabinet approves Rs 9,000 crore plan to put unused railway land to work on rail corridor",
+])
+def test_new_money_still_passes(text):
+    assert headline.problem(text, TODAY, NOW) is None and rules.worth_reading(rules.event(text))
+
+
+@pytest.mark.parametrize("text, crore", [      # two amounts in one clause: the one that was approved counts
+    ("Cabinet approves Rs 500 crore more for Rs 24,000 crore solar PLI", 500),
+    ("Cabinet approves Rs 500 crore solar plan as part of Rs 24,000 crore scheme", 500),
+    ("Cabinet approves Rs 9,000 crore solar plan to replace Rs 24,000 crore scheme", 9000),
+    ("Cabinet approves Rs 2,000 crore chip plant in the Rs 76,000 crore semiconductor mission", 2000),
+    ("Cabinet approves Rs 2,000 crore solar scheme with expected investment of Rs 50,000 crore", 2000),
+    ("Cabinet approves Rs 2,000 crore solar scheme, eyes Rs 50,000 crore investment", 2000),
+    ("Cabinet approves solar scheme with Rs 9,000 crore outlay and Rs 50,000 crore investment target", 9000),
+    ("Cabinet approves Rs 500 crore canal and nod for Rs 9,000 crore rail scheme", 9000),      # two approvals: the larger still counts
+    ("Cabinet nod for Rs 9,000 crore solar scheme", 9000),
+    ("Cabinet approves 4 semiconductor units, total investment of Rs 9,600 crore", 9600),
+    ("Cabinet raises solar PLI outlay from Rs 4,500 crore to Rs 24,000 crore", 24000),
+])
+def test_the_bigger_scheme_around_it_is_not_the_amount(text, crore): assert rules.headline_size(text) == crore
