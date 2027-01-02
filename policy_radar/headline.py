@@ -22,7 +22,7 @@ YEAR_OVER = re.compile(r"(?<!launched )(?<!started )(?<!announced )(?<!proposed 
 DATED = re.compile(r"\b(?:approved|awarded|sanctioned|cleared|signed)\b[^;]{0,80}?(?<!launched )(?<!started )(?<!announced )(?<!proposed )(?<!conceived )(?<!opened )\bin (?:(?P<year>(?:19|20)\d\d)(?![-\d])|(?:fy ?(?:20)?|20\d\d-(?:20)?)(?P<fy>\d\d)\b)", re.I)
 # These use rupees and have cabinets too.
 _OTHERS = (r"(?:china|chinese|japan|japanese|israel|israeli|german|germany|british|uk|us|australian?|russian?|french|south korean?|taiwan|thai|thailand|malaysian?|indonesian?|singapore|vietnam|bhutan|saudi|uae|"
-           r"iranian?|iraqi?|turkish|turkey|dutch|italian|spanish|polish|poland|ukraine|kenyan?|egyptian?|pakistani?|nepali?|nepalese|bangladeshi?|sri lankan?)(?:['’]s)?")
+           r"trump|iranian?|iraqi?|turkish|turkey|dutch|italian|spanish|polish|poland|ukraine|kenyan?|egyptian?|pakistani?|nepali?|nepalese|bangladeshi?|sri lankan?)(?:['’]s)?")
 ABROAD = re.compile(r"\b(?:pakistan|nepal|sri lanka|mauritius|bangladesh)(?:i|ese|n|['’]s)?\s+(?:federal |interim )?(?:cabinet|government|govt)\b|\bfederal cabinet\b|\becnec\b|\bpentagon\b|"
                     rf"\b{_OTHERS}\s+(?:cabinet|air force|army|navy|military|mod|defen[cs]e (?:ministry|budget))\b|^{_OTHERS} (?:signs?|awards?|orders|buys|hikes|raises)\b", re.I)
 
