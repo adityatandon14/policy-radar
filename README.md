@@ -2,9 +2,27 @@
 
 [![tests](https://github.com/adityatandon14/policy-radar/actions/workflows/test.yml/badge.svg)](https://github.com/adityatandon14/policy-radar/actions/workflows/test.yml)
 
-When India approves a big policy, the headline goes to the minister and much of the money goes to suppliers nobody mentions. This tool reads policy news every day, works out whether the money is real yet, and lists the companies in that supply chain.
+**India approves a big policy. Who actually gets paid?**
 
-I built it for one demanding user: me, investing my own savings. It is the public part of a larger private system that has run every day since July 2026.
+**The problem.** The headline goes to the minister, and much of the money goes to suppliers nobody mentions. Most policy headlines aren't even real money yet: "awaits Cabinet nod" and "Cabinet approves" look almost the same.
+
+**What this does.** It reads policy news every day, works out whether the money is real yet, and lists the companies in that supply chain.
+
+**How well it works.** On 112 real headlines it caught 7 of the 8 real events, with 8 false alarms.
+
+[Example](#one-headline-start-to-finish) · [The score](#how-well-it-works) · [What broke](#what-broke-and-what-i-changed) · [Limits](#what-it-doesnt-do)
+
+## One headline, start to finish
+
+```mermaid
+flowchart LR
+  A["Headline"] --> B{"New, and<br/>about India?"}
+  B -- no --> X["Held back,<br/>with the reason"]
+  B -- yes --> C{"Is the money<br/>approved?"}
+  C -- "not yet" --> Y["Still a rumour"]
+  C -- yes --> D["Look up the sector in<br/>a map made by hand"]
+  D --> E["Companies that<br/>could gain"]
+```
 
 ```
 $ python -m policy_radar check "Cabinet approves Rs 20,000 crore nuclear SMR mission under atomic energy plan"
@@ -14,6 +32,8 @@ $ python -m policy_radar check "Cabinet approves Rs 20,000 crore nuclear SMR mis
   worth reading  yes
   could gain     MTAR Technologies, Walchandnagar Industries, HCC, KSB (pumps), Kirloskar Brothers
 ```
+
+I built it for one demanding user: me, investing my own savings. It is the public part of a larger private system that has run every day since July 2026.
 
 ## How well it works
 
