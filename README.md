@@ -4,6 +4,8 @@
 
 **India approves ₹20,000 crore. The minister gets the headline. Who gets the money?**
 
+![One headline is still waiting for the Cabinet. The other is approved, so its suppliers are listed](docs/demo.svg)
+
 Mostly suppliers nobody mentions. This reads policy news every day, works out whether the money is real yet, and names the companies in that supply chain.
 
 It started with my own savings. Reading policy this way by hand led me to Diamond Power and Bhagyanagar India. Diamond Power more than doubled between May and December 2026. Other picks lost money. So I built a tool to do the reading, and kept the last decision for a person.

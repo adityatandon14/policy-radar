@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 284" width="860" height="284" role="img" aria-label="policy-radar tells an approved policy from one still waiting">
+<rect width="860" height="284" rx="10" fill="#0d1117" stroke="#30363d"/>
+<path d="M0 40H860" stroke="#30363d"/>
+<circle cx="24" cy="20" r="6" fill="#484f58"/>
+<circle cx="44" cy="20" r="6" fill="#484f58"/>
+<circle cx="64" cy="20" r="6" fill="#484f58"/>
+<text x="430.0" y="25" text-anchor="middle" fill="#8b949e" font-family="ui-sans-serif,system-ui,sans-serif" font-size="13">policy-radar</text>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-size="14.5" xml:space="preserve">
+<text x="28" y="70"><tspan fill="#8b949e">Two headlines. Only one is money.</tspan></text>
+<text x="28" y="96"><tspan fill="#e6edf3"></tspan></text>
+<text x="28" y="122"><tspan fill="#e6edf3">Rs 20,000 crore nuclear SMR mission </tspan><tspan fill="#f2cc60" font-weight="700">awaits Cabinet nod</tspan></text>
+<text x="28" y="148"><tspan fill="#8b949e">  stage  </tspan><tspan fill="#f2cc60" font-weight="700">ANNOUNCED</tspan><tspan fill="#8b949e">     worth reading  </tspan><tspan fill="#f2cc60" font-weight="700">no</tspan></text>
+<text x="28" y="174"><tspan fill="#e6edf3"></tspan></text>
+<text x="28" y="200"><tspan fill="#7ee787" font-weight="700">Cabinet approves</tspan><tspan fill="#e6edf3"> Rs 20,000 crore nuclear SMR mission</tspan></text>
+<text x="28" y="226"><tspan fill="#8b949e">  stage  </tspan><tspan fill="#7ee787" font-weight="700">APPROVED</tspan><tspan fill="#8b949e">      worth reading  </tspan><tspan fill="#7ee787" font-weight="700">yes</tspan></text>
+<text x="28" y="252"><tspan fill="#8b949e">  could gain  </tspan><tspan fill="#e6edf3">MTAR, Walchandnagar, HCC, KSB, Kirloskar Brothers</tspan></text>
+</g></svg>
