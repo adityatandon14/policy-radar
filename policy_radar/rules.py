@@ -155,11 +155,12 @@ def same_size(a: float | None, b: float | None) -> bool:
 def merge(events: list[dict]) -> list[dict]:
     """Ten outlets covering one approval is one event. Keep the most advanced version and count the sources."""
     kept: list[dict] = []
+    first: list[float | None] = []      # compare with the first amount, not the largest so far, or 6,400, 7,900, 9,800 and 12,200 crore all become one
     for e in events:
         size = e["size_crore"]
-        k = next((k for k in kept if (k["sector"], k["day"]) == (e["sector"], e["day"]) and same_size(k["size_crore"], size)), None)
+        k = next((k for k, start in zip(kept, first) if (k["sector"], k["day"]) == (e["sector"], e["day"]) and same_size(start, size)), None)
         if k is None:
-            kept.append({**e, "sources": 1})
+            kept.append({**e, "sources": 1}); first.append(size)
             continue
         k["sources"] += 1
         if stage_rank(e["stage"]) > stage_rank(k["stage"]):

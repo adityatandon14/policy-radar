@@ -407,3 +407,9 @@ def test_budget_day_and_more_ways_to_say_approved(title): assert kept(title)
     "Cabinet meeting: Rs 9,000 crore railway project likely to be approved", "Budget 2027: Rs 2.9 lakh crore for railways expected", "Budget 2027: Railways may get Rs 2.9 lakh crore", "Defence budget likely to be raised to Rs 7.8 lakh crore",
     "Railways to be allocated Rs 2.9 lakh crore in Budget", "Pakistan hikes defence budget to Rs 2.5 trillion", "Pakistan defence budget hiked to Rs 2.5 trillion"])
 def test_hopes_before_the_budget_and_unwanted_tenders_are_not_money(title): assert not kept(title)
+
+
+def test_a_row_of_growing_amounts_is_not_one_event():
+    lines = [("Koderma", 6400), ("Ballari", 7900), ("Ratlam", 9800), ("Wardha", 12200)]
+    merged = rules.merge([rules.event(f"Cabinet approves Rs {n:,} crore {place} rail line", day="d") for place, n in lines])
+    assert [(e["sources"], e["size_crore"]) for e in merged] == [(2, 7900), (2, 12200)]
