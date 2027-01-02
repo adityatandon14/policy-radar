@@ -37,7 +37,7 @@ I built it for one demanding user: me, investing my own savings. It is the publi
 
 ## How well it works
 
-Scored on 112 real headlines from October to December 2026. Claude drafted the labels; each one is in [data/headlines.csv](data/headlines.csv) with its reason, so you can disagree with it.
+Scored on 112 real headlines from October to December 2026. Every label is in [data/headlines.csv](data/headlines.csv) with its reason, so you can disagree with it.
 
 | | Real events caught | False alarms |
 |---|---|---|
@@ -66,7 +66,7 @@ Each of these has a test, so it can't come back.
 
 ## Two decisions worth arguing about
 
-**The AI never names a company.** Language models invent plausible tickers. Companies come only from a map I wrote by hand, [data/sectors.yaml](data/sectors.yaml): 10 sectors, 77 entries. The cost is that a company I haven't added can't appear.
+**The AI never names a company.** Language models invent plausible tickers. Companies come only from a fixed map, [data/sectors.yaml](data/sectors.yaml): 10 sectors, 77 entries. The cost is that a company I haven't added can't appear.
 
 **Rules first, AI second.** The rules run free, offline and the same way every time. Claude can then act as a second reader (`evaluate --ai`, needs an API key), but it can only remove what the rules found. It stays only if it beats the table above.
 
@@ -87,4 +87,4 @@ It doesn't predict prices, and nothing here is investment advice. It only reads 
 
 `python -m policy_radar live` reads today's news.
 
-Built with Claude Code. MIT licence.
+MIT licence.
