@@ -413,3 +413,30 @@ def test_a_row_of_growing_amounts_is_not_one_event():
     lines = [("Koderma", 6400), ("Ballari", 7900), ("Ratlam", 9800), ("Wardha", 12200)]
     merged = rules.merge([rules.event(f"Cabinet approves Rs {n:,} crore {place} rail line", day="d") for place, n in lines])
     assert [(e["sources"], e["size_crore"]) for e in merged] == [(2, 7900), (2, 12200)]
+
+
+@pytest.mark.parametrize("title", [
+    "Adani bags Rs 25,000 crore transmission project", "PowerGrid wins transmission project worth Rs 9,000 crore", "BHEL receives letter of award worth Rs 9,000 crore from NPCIL", "Cabinet gives final nod for Rs 9,000 crore solar plan",
+    "Cabinet extends PM E-Drive electric vehicle scheme, hikes outlay to Rs 15,000 crore", "Capex for railways raised to Rs 3.1 lakh crore in Budget", "Cabinet approves railway line at cost of 9,000 crore rupees", "Cabinet approves railway line costing 9,000 crore"])
+def test_project_wins_and_other_real_steps_are_kept(title): assert kept(title)
+
+
+@pytest.mark.parametrize("title", [
+    "EFC clears Rs 9,000 crore solar scheme, Cabinet approval next", "Ahead of Cabinet approval, Rs 9,000 crore solar scheme faces hurdles", "Solar stocks jump on hopes of Cabinet nod for Rs 9,000 crore scheme",
+    "Tender for Rs 9,000 crore railway line to be floated next month", "Railways extends bid deadline for Rs 9,000 crore tender", "CCI probes Rs 9,000 crore railway tender", "Parliament panel questions Rs 9,000 crore tender for railway wagons",
+    "Rs 9,000 crore railway tender: Bidders raise concerns", "Cabinet approves railway scheme, Rs 9,000 crore fraud unearthed elsewhere", "Railways saves Rs 9,000 crore as Cabinet approves new policy",
+    "Railways revenue up as Cabinet approves Rs 200 crore line, earns Rs 9,000 crore", "A year of the Rs 9,000 crore solar scheme approved by Cabinet", "Throwback: when Cabinet approved Rs 9,000 crore solar scheme",
+    "Developer wins approval for Rs 9,000 crore solar project", "Firm secures loan for Rs 9,000 crore solar project"])
+def test_steps_still_to_come_and_trouble_are_not_money(title): assert not kept(title)
+
+
+@pytest.mark.parametrize("title, held", [
+    ("Cabinet approved Rs 9,000 crore railway line in 2023, work yet to begin", True), ("Railway line approved by Cabinet in 2019 now costs Rs 9,000 crore", True), ("Railways awarded contracts worth Rs 9,000 crore in FY26", True),
+    ("Cabinet approves Rs 9,000 crore railway line, to open in 2030", False), ("Cabinet approved Rs 9,000 crore solar scheme in 2026", False), ("Railways awarded contracts worth Rs 9,000 crore in FY27", False),
+    ("Cabinet approves Rs 9,000 crore solar scheme launched in 2019", False), ("Cabinet approved Rs 9,000 crore in 2025-26 for railway line", True)])
+def test_an_approval_dated_in_an_earlier_year_is_old(title, held):
+    now = datetime(2026, 12, 20, tzinfo=timezone.utc); assert bool(headline.problem(title, "2026-12-19", now)) is held
+
+
+def test_transmission_is_not_a_mission():
+    assert rules.stage("Power transmission losses fall") == "RUMOUR" and rules.stage("Green hydrogen mission") == "ANNOUNCED"
