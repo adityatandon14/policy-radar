@@ -572,3 +572,29 @@ def test_the_ai_check_keeps_only_a_plain_yes(monkeypatch):
         def json(self): return {"content": [{"text": '[{"i": 0, "stage": "APPROVED", "keep": "false", "why": "old"}]'}]}
     monkeypatch.setenv("ANTHROPIC_API_KEY", "x"); monkeypatch.setattr(requests, "post", lambda *a, **k: Reply())
     e = rules.event("Cabinet approves Rs 9,000 crore rail line"); reader.review([e]); assert not rules.worth_reading(e)
+
+
+@pytest.mark.parametrize("title, sector", [      # each was dropped as "not on the map", though the sector was already there
+    ("Cabinet approves Rs 9,000 crore VGF scheme for wind energy", "renewables"), ("Cabinet approves Rs 9,000 crore offshore wind scheme", "renewables"), ("Cabinet approves Rs 14,105 crore hydro electric project in Arunachal", "renewables"),
+    ("Cabinet clears Rs 9,000 crore hydropower project", "renewables"), ("Cabinet approves Rs 9,000 crore electric bus scheme", "ev_mobility"), ("Cabinet approves Rs 9,000 crore e-bus scheme", "ev_mobility"),
+    ("Cabinet approves Rs 36,000 crore Rafale deal", "defense"), ("CCS clears Rs 36,000 crore purchase of 31 Predator drones", "defense"), ("Cabinet approves Rs 9,000 crore bullet train extension", "railways"), ("Cabinet approves Rs 9,000 crore Chennai suburban rail project", "railways"),
+    ("Cabinet approves Rs 9,000 crore underground metro in Thane", "railways"), ("Cabinet approves railway line at 9,000 crore cost", "railways")])
+def test_more_words_for_a_sector_already_on_the_map(title, sector): e = rules.event(title); assert e and e["sector"] == sector and rules.worth_reading(e)
+
+
+@pytest.mark.parametrize("title", [
+    "Cabinet approves Rs 9,000 crore scheme for winding roads", "Cabinet approves Rs 9,000 crore relief for wind and hail damage", "Cabinet approves Rs 9,000 crore bus terminal scheme"])
+def test_words_that_only_look_like_those_sectors(title): assert rules.event(title) is None
+
+
+@pytest.mark.parametrize("title, reason", [
+    ("L&T bags Rs 9,000 crore railway order in Saudi Arabia", "another country"), ("Adani wins Rs 9,000 crore smart meter contract from Bangladesh", "another country"), ("KEC secures Rs 9,000 crore transmission orders in UAE, Oman", "another country"),
+    ("Cabinet approved Rs 9,000 crore rail line last month, work begins", "looks back"), ("Rs 9,000 crore rail line, approved by Cabinet last week, to boost Bihar", None), ("Cabinet approves Rs 9,000 crore rail line to Nepal", None),
+    ("HAL bags Rs 9,000 crore Tejas order, in talks with UAE", None), ("Cabinet approves Rs 9,000 crore rail line announced last month", None)])
+def test_orders_abroad_and_last_months_approvals_are_held_back(title, reason): assert (headline.wrong_kind(title) or "").startswith(reason) if reason else headline.wrong_kind(title) is None
+
+
+def test_a_rise_counts_as_the_new_amount():
+    assert rules.headline_size("Cabinet approves raising rail line cost from Rs 4,000 crore to Rs 7,000 crore") == 7000
+    assert rules.headline_size("Cabinet approves Rs 4,000 crore to Rs 7,000 crore rail plan") == 4000      # a range
+    assert rules.headline_size("Cabinet approves cutting rail outlay from Rs 9,000 crore to Rs 7,000 crore") == 7000

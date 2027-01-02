@@ -61,7 +61,7 @@ PENDING = re.compile(r"\b(?:if|unless|despite|even after|when will|will|once) (?
                      r"\b(?:to|may|will) (?:soon )?(?:be )?inaugurat\w*|"
                      r"\b(?:to|may|will) (?:soon )?(?:issue|float|invite)\b[^;]{0,60}?\b(?:tenders?|bids?)\b|"
                      r"\btenders? (?:soon|(?:likely|expected)(?! to)|(?:can|to|may|will|likely to|expected to) be (?:issued|floated|invited))\b")
-_RS, _NUMBER, _UNIT, _TO = r"(?:\brs\.?|₹|\binr|\brupees|\bworth|\b(?:approves|clears)(?= \d)|\bcost(?:s|ing| of)(?= \d))\s*", r"\d[\d,]*(?:\.\d+)?", r"(?:la(?:kh|c)s?|l)[-\s]+cr(?:ores?)?\b|k[-\s]*cr(?:ores?)?\b|thousand[-\s]+cr(?:ores?)?\b|trillion|trn\b|tn\b|crore|cr\b|bn|billion|million|mn\b", r"\s*(?:[-–—]|to\b)\s*"
+_RS, _NUMBER, _UNIT, _TO = r"(?:\brs\.?|₹|\binr|\brupees|\bworth|\b(?:approves|clears)(?= \d)|\bcost(?:s|ing| of)(?= \d)|\bat(?= \d))\s*", r"\d[\d,]*(?:\.\d+)?", r"(?:la(?:kh|c)s?|l)[-\s]+cr(?:ores?)?\b|k[-\s]*cr(?:ores?)?\b|thousand[-\s]+cr(?:ores?)?\b|trillion|trn\b|tn\b|crore|cr\b|bn|billion|million|mn\b", r"\s*(?:[-–—]|to\b)\s*"
 # "Rs 20,000-25,000 crore" is one amount, and so is "Rs 20,000 crore to Rs 25,000 crore". The lower end counts.
 SIZE = re.compile(rf"{_RS}({_NUMBER})(?:{_TO}(?:{_RS})?{_NUMBER})?[-\s]*({_UNIT})(?:s?{_TO}{_RS}({_NUMBER})[-\s]*({_UNIT}))?", re.I)
 RUPEES_LAST = re.compile(rf"(?<![\w.,])(?<!rs )(?<!₹)({_NUMBER}[-\s]*(?:{_UNIT}))[-\s]+rupees?\b", re.I)      # "19.9 billion rupees", the way Reuters writes it
@@ -106,7 +106,8 @@ def size_crore(text: str) -> float | None:
     found = []
     for m in SIZE.finditer(text):
         low, high = crore(m[1], m[2]), crore(m[3], m[4]) if m[3] else 0
-        found.append(high if high > 2 * low else low)       # "raised from Rs 500 crore to Rs 9,000 crore" is a change, not a range
+        rise = high and re.search(r"\bfrom\s*$", text[:m.start()], re.I)
+        found.append(high if rise or high > 2 * low else low)       # "raised from Rs 500 crore to Rs 9,000 crore" is a change, not a range
     return max(found, default=None)
 
 

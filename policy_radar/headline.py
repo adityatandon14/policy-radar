@@ -13,7 +13,7 @@ NOT_NEW_MONEY = re.compile(r"\bextends? [^;]{0,30}\b(?:bids?|bidding|tender) (?:
                            r"\bapprov(?:es|ed|al (?:of|for)) (?:the )?(?:\w+ )?(?:closure|scrapping|winding[- ]up|withdrawal|cut|reduction(?! in (?:carbon|emission|pollution))|sale|disinvestment|divestment|privati[sz]ation) |"      # money going the other way
                            r"\bnot a (?:single )?rupee\b|\bonly (?:rs\.?|₹) ?[\d.,]+ [\w ]{2,12} of (?:the )?(?:rs\b|₹)|\b(?:slow|under-?)[- ]?spending\b|\bunspent\b|\bloses (?!out)[^;]{0,40}\b(?:tender|contract|order|bid)\b", re.I)
 # A total for past years, or an old approval looked back on.
-LOOKING_BACK = re.compile(r"\b(?:approved|awarded|sanctioned|cleared|signed)\b[^;]{0,80}?(?:(?<!announced )(?<!proposed )\blast year\b|\bsince (?:19|20)\d\d\b|\bin (?:the )?(?:last|past) \w+ (?:years|months)\b)|"
+LOOKING_BACK = re.compile(r"\b(?:approved|awarded|sanctioned|cleared|signed)\b[^;]{0,80}?(?:(?<!announced )(?<!proposed )\blast (?:year|month)\b|\bsince (?:19|20)\d\d\b|\bin (?:the )?(?:last|past) \w+ (?:years|months)\b)|"
                           r"\bha(?:s|ve) (?:approved|awarded|sanctioned|cleared|signed)\b[^;]{0,80}?\bin \w+ years\b|^in (?:the )?(?:last |past )?\w+ years,|^(?:a|one|two|three|five|\d+) years? (?:of|on)\b|^throwback\b|"
                           r"\byear[- ]?ender\b|\byear[- ]end (?:review|round-?up|wrap|recap|special)\b|\byear in review\b|\b20\d\d (?:in )?review\b|^(?:flashback|rewind|recap|looking back)\b|\b(?:deals|decisions|approvals|projects|orders|schemes|stories|highlights|milestones) of 20\d\d\b", re.I)
 # "Railways in 2026: ..." and "gets record budget in 2026" are about a year that's over, if they come out in 2027.
@@ -24,7 +24,8 @@ DATED = re.compile(r"\b(?:approved|awarded|sanctioned|cleared|signed)\b[^;]{0,80
 _OTHERS = (r"(?:china|chinese|japan|japanese|israel|israeli|german|germany|british|uk|us|australian?|russian?|french|south korean?|taiwan|thai|thailand|malaysian?|indonesian?|singapore|vietnam|bhutan|saudi|uae|"
            r"trump|iranian?|iraqi?|turkish|turkey|dutch|italian|spanish|polish|poland|ukraine|kenyan?|egyptian?|pakistani?|nepali?|nepalese|bangladeshi?|sri lankan?)(?:['’]s)?")
 ABROAD = re.compile(r"\b(?:pakistan|nepal|sri lanka|mauritius|bangladesh)(?:i|ese|n|['’]s)?\s+(?:federal |interim )?(?:cabinet|government|govt)\b|\bfederal cabinet\b|\becnec\b|\bpentagon\b|"
-                    rf"\b{_OTHERS}\s+(?:cabinet|air force|army|navy|military|mod|defen[cs]e (?:ministry|budget))\b|^{_OTHERS} (?:signs?|awards?|orders|buys|hikes|raises)\b", re.I)
+                    rf"\b{_OTHERS}\s+(?:cabinet|air force|army|navy|military|mod|defen[cs]e (?:ministry|budget))\b|^{_OTHERS} (?:signs?|awards?|orders|buys|hikes|raises)\b|"
+                    r"\b(?:bags?|wins?|secures?) [^;]{0,60}\b(?:orders?|contracts?|projects?) (?:in|from) (?:the )?(?:saudi arabia|uae|oman|qatar|kuwait|bangladesh|nepal|sri lanka|bhutan|africa|kenya|tanzania|egypt|us|usa|uk|europe|australia|indonesia|malaysia|vietnam|thailand|middle east)\b", re.I)
 
 AMOUNT = re.compile(r"(?:\brs\.?|₹|\binr)\s*\d", re.I)   # "- Rs 9,000 crore outlay" is the news, not the publisher
 
