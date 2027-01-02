@@ -20,7 +20,7 @@ flowchart LR
   B -- no --> X["Held back,<br/>with the reason"]
   B -- yes --> C{"Is the money<br/>approved?"}
   C -- "not yet" --> Y["Still a rumour"]
-  C -- yes --> D["Look up the sector in<br/>a map made by hand"]
+  C -- yes --> D["Look up the sector in<br/>a fixed map"]
   D --> E["Companies that<br/>could gain"]
 ```
 
