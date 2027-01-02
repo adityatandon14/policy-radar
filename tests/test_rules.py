@@ -588,7 +588,7 @@ def test_words_that_only_look_like_those_sectors(title): assert rules.event(titl
 
 
 @pytest.mark.parametrize("title, reason", [
-    ("L&T bags Rs 9,000 crore railway order in Saudi Arabia", "another country"), ("Adani wins Rs 9,000 crore smart meter contract from Bangladesh", "another country"), ("KEC secures Rs 9,000 crore transmission orders in UAE, Oman", "another country"),
+    ("L&T bags Rs 9,000 crore railway order in Saudi Arabia", "another country"), ("Adani wins Rs 9,000 crore smart meter contract from Bangladesh", "another country"), ("L&T bags mega order of Rs 10,000-15,000 crore from Middle East for solar", "another country"), ("KEC secures Rs 9,000 crore transmission orders in UAE, Oman", "another country"),
     ("Cabinet approved Rs 9,000 crore rail line last month, work begins", "looks back"), ("Rs 9,000 crore rail line, approved by Cabinet last week, to boost Bihar", None), ("Cabinet approves Rs 9,000 crore rail line to Nepal", None),
     ("HAL bags Rs 9,000 crore Tejas order, in talks with UAE", None), ("Cabinet approves Rs 9,000 crore rail line announced last month", None)])
 def test_orders_abroad_and_last_months_approvals_are_held_back(title, reason): assert (headline.wrong_kind(title) or "").startswith(reason) if reason else headline.wrong_kind(title) is None
@@ -598,3 +598,443 @@ def test_a_rise_counts_as_the_new_amount():
     assert rules.headline_size("Cabinet approves raising rail line cost from Rs 4,000 crore to Rs 7,000 crore") == 7000
     assert rules.headline_size("Cabinet approves Rs 4,000 crore to Rs 7,000 crore rail plan") == 4000      # a range
     assert rules.headline_size("Cabinet approves cutting rail outlay from Rs 9,000 crore to Rs 7,000 crore") == 7000
+
+
+def test_small_tenders_do_not_push_a_big_approval_off_the_list(monkeypatch, capsys):
+    """`live` prints ten. It sorted by stage alone, so ten small orders hid a Rs 20,000 crore approval."""
+    now = formatdate(usegmt=True)
+    titles = [f"RVNL wins Rs {n * 100} crore railway order" for n in (1, 2, 3, 4, 6, 8, 11, 15, 20, 27, 36)] + ["Cabinet approves Rs 20,000 crore nuclear mission"]
+    feed = "<rss>" + "".join(f"<item><title>{t}</title><pubDate>{now}</pubDate></item>" for t in titles) + "</rss>"
+
+    class Reply:
+        content = feed.encode()
+        def raise_for_status(self): pass
+    monkeypatch.setattr(app, "FEEDS", ["https://a.example/feed"])
+    monkeypatch.setattr(app.requests, "get", lambda *a, **k: Reply())
+    assert app.main(["live"]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("12 events") and out.index("nuclear mission") < out.index("RVNL") and "2 more" in out
+
+
+@pytest.mark.parametrize("text", [
+    "Three years after Cabinet approved Rs 76,000 crore semiconductor scheme, where are the chips?",
+    "Five years since Union Cabinet cleared Rs 19,500 crore solar scheme",
+    "Defence Ministry clears Rs 20,000 crore pending payments to HAL",
+    "Cabinet approves Rs 6,000 crore write-off of solar dues",
+    "Parliament panel asks why Rs 10,000 crore allocated for railway safety went unused",
+    "SECI re-issues Rs 6,000 crore battery storage tender for third time",
+    "Railways re-tenders Rs 6,000 crore rail line project",
+])
+def test_old_or_returned_money_is_held_back(text):
+    assert headline.problem(text, TODAY, NOW) or not rules.worth_reading(rules.event(text))
+
+
+@pytest.mark.parametrize("text", [
+    "MoD seals Rs 63,000 crore deal for 26 Rafale Marine jets",
+    "Days after Cabinet approved solar scheme, SECI issues Rs 9,000 crore solar tender",
+    "Cabinet approves Rs 9,000 crore solar mission two years after pilot",
+    "After re-tender, L&T wins Rs 7,000 crore railway order",
+    "Three months after Cabinet approval, tender out for Rs 9,000 crore rail line",
+    "Cabinet approves Rs 9,000 crore plan to put unused railway land to work on rail corridor",
+])
+def test_new_money_still_passes(text):
+    assert headline.problem(text, TODAY, NOW) is None and rules.worth_reading(rules.event(text))
+
+
+@pytest.mark.parametrize("text, crore", [      # two amounts in one clause: the one that was approved counts
+    ("Cabinet approves Rs 500 crore more for Rs 24,000 crore solar PLI", 500),
+    ("Cabinet approves Rs 500 crore solar plan as part of Rs 24,000 crore scheme", 500),
+    ("Cabinet approves Rs 9,000 crore solar plan to replace Rs 24,000 crore scheme", 9000),
+    ("Cabinet approves Rs 2,000 crore chip plant in the Rs 76,000 crore semiconductor mission", 2000),
+    ("Cabinet approves Rs 2,000 crore solar scheme with expected investment of Rs 50,000 crore", 2000),
+    ("Cabinet approves Rs 2,000 crore solar scheme, eyes Rs 50,000 crore investment", 2000),
+    ("Cabinet approves solar scheme with Rs 9,000 crore outlay and Rs 50,000 crore investment target", 9000),
+    ("Cabinet approves Rs 500 crore canal and nod for Rs 9,000 crore rail scheme", 9000),      # two approvals: the larger still counts
+    ("Cabinet nod for Rs 9,000 crore solar scheme", 9000),
+    ("Cabinet approves 4 semiconductor units, total investment of Rs 9,600 crore", 9600),
+    ("Cabinet raises solar PLI outlay from Rs 4,500 crore to Rs 24,000 crore", 24000),
+])
+def test_the_bigger_scheme_around_it_is_not_the_amount(text, crore): assert rules.headline_size(text) == crore
+
+
+JANUARY = datetime(2027, 1, 2, tzinfo=timezone.utc)
+
+
+def kept_in_january(title): return headline.wrong_kind(title, JANUARY) is None and rules.worth_reading(rules.event(headline.clean(title)))
+
+
+@pytest.mark.parametrize("title", [
+    "Cabinet Committee on Security (CCS) approves Rs 9,000 crore submarine plan",
+    "Defence Acquisition Council (DAC) clears Rs 79,000 crore proposals for warships",
+    "Cabinet today gave its approval to Rs 9,000 crore India AI mission",
+    "Cabinet gave nod to Rs 9,000 crore metro line",
+    "Cabinet grants ex-post facto approval to Rs 9,000 crore smart meter plan",
+    "Sitharaman hikes defence budget to Rs 7.85 lakh crore",
+    "Centre clears Rs 63,000 crore deal to buy 26 Rafale Marine fighter jets from France",
+    "Big push to rail infra as Cabinet clears Rs 18,658 crore projects",
+    "Cabinet approves Rs 9,000 crore nuclear plan: Which stocks will gain?",
+])
+def test_more_ways_an_approval_is_written(title): assert kept_in_january(title)
+
+
+@pytest.mark.parametrize("title", [
+    "One year since Cabinet approved Rs 20,000 crore nuclear mission",
+    "A year after Cabinet approved Rs 20,000 crore nuclear mission, nothing on ground",
+    "Rs 20,000 crore nuclear mission approved by Cabinet in February 2025, says govt",
+    "Cabinet approves Rs 20,000 crore nuclear mission? Here's the truth",
+    "Railways utilises 76% of Rs 2.52 lakh crore budget allocation",
+    "Railways to re-tender Rs 30,000 crore Vande Bharat contract",
+    "Rs 30,000 crore Vande Bharat tender in limbo",
+    "Delhi Metro awarded Rs 8,000 crore penalty",
+    "Cabinet approves raising FDI in defence to Rs 10,000 crore",
+    "Cabinet approves Rs 10,000 crore fund raise by nuclear PSU NPCIL",
+    "FM may hike defence budget to Rs 7.85 lakh crore",
+    "Centre clears Rs 63,000 crore dues to buy peace with defence suppliers",
+])
+def test_old_approvals_questions_and_money_going_elsewhere(title): assert not kept_in_january(title)
+
+
+@pytest.mark.parametrize("title", [
+    "Railway Board approves Rs 9,000 crore Kavach rollout",
+    "Railway Ministry approves Rs 7,000 crore rail line doubling in Odisha",
+    "Ministry of Railways approves Rs 7,000 crore rail line doubling in Odisha",
+    "Railways approves Rs 9,000 crore Kavach project",
+    "Power Ministry approves Rs 6,000 crore transmission scheme for Rajasthan renewable zone",
+    "Ministry of Power clears Rs 9,000 crore transmission scheme",
+    "Adani Energy gets LoI for Rs 25,000 crore HVDC transmission project",
+    "Power Grid receives letter of intent for Rs 9,000 crore transmission project",
+])
+def test_the_railway_board_the_power_ministry_and_letters_of_intent(title): assert kept_in_january(title)
+
+
+@pytest.mark.parametrize("title", [
+    "Railway Ministry approval awaited for Rs 9,000 crore metro line",
+    "Railway Board to approve Rs 9,000 crore Kavach rollout",
+    "Awaiting Railway Board nod for Rs 9,000 crore Kavach rollout",
+    "Power Ministry clears air on Rs 9,000 crore transmission plan",
+    "Railways clears Rs 9,000 crore dues of Vande Bharat suppliers",
+    "Adani signs LoI to invest Rs 25,000 crore in solar at Gujarat summit",
+    "Cabinet approves Rs 9,000 crore compensation for railway land losers",
+    "Cabinet approves Rs 9,000 crore solar subsidy arrears",
+    "Cabinet approves Rs 9,000 crore loan waiver for solar farmers",
+    "IREDA sanctions Rs 9,000 crore loans for solar projects",
+    "Cabinet approves 3% DA hike, Rs 9,448 crore burden; railways staff benefit",
+    "Cabinet approves hike in railway fares, to earn Rs 9,000 crore",
+    "Defence ministry surrenders Rs 9,000 crore of budget allocation",
+    "Railways hands back Rs 9,000 crore of budget allocation",
+    "Railways spent only 40% of Rs 2.52 lakh crore capex sanctioned",
+    "Railways' capex utilisation hits Rs 1.9 lakh crore of budget allocation",
+    "Cabinet approved Rs 9,000 crore metro line stuck for want of land",
+    "Metro line approved by Cabinet misses deadline, cost up by Rs 9,000 crore",
+    "Opposition slams Cabinet approval of Rs 9,000 crore nuclear mission",
+    "Cabinet clears Bill to let private firms build nuclear plants; market worth Rs 9 lakh crore",
+])
+def test_more_money_that_is_not_a_new_approval(title): assert not kept_in_january(title)
+
+
+@pytest.mark.parametrize("title", [
+    "Cabinet approves Rs 9,000 crore to revive stuck metro projects",
+    "Cabinet approves Rs 9,000 crore metro line; Congress slams timing",
+    "Cabinet approves Rs 9,000 crore solar plan, arrears to be settled separately",
+    "Cabinet approves Rs 9,000 crore interest-free loan scheme for chip plants",
+    "Cabinet sanctions Rs 9,000 crore for railway line",
+])
+def test_similar_words_in_a_real_approval(title): assert kept_in_january(title)
+
+
+@pytest.mark.parametrize("title", [
+    "Solar tender worth Rs 9,000 crore gets zero bids",
+    "Court orders Delhi Metro to pay Rs 8,000 crore awarded to DAMEPL",
+    "Cabinet approves changes to Rs 24,000 crore solar PLI rules",
+    "Cabinet clears amendments in Rs 24,000 crore solar PLI scheme",
+    "Vaishnaw says Rs 1 lakh crore rail projects sanctioned in Bengal stuck",
+])
+def test_no_bids_court_payments_and_changed_rules(title): assert not kept_in_january(title)
+
+
+@pytest.mark.parametrize("title", [
+    "MoD inks pacts worth Rs 9,000 crore for anti-tank missile systems",
+    "Govt clears Rs 10,000 crore missile purchase for S-400",
+    "Cabinet approves changes to solar PLI, adds Rs 9,000 crore",
+])
+def test_pacts_and_missile_purchases(title): assert kept_in_january(title)
+
+
+@pytest.mark.parametrize("title,expected", [
+    ("Parliament approves Rs 55,000 crore extra spending on railways", "APPROVED"),
+    ("Parliament nod for Rs 41,000 crore extra defence spending", "APPROVED"),
+    ("Lok Sabha passes Rs 41,000 crore extra defence spending", "RUMOUR"),            # the Rajya Sabha is still to come
+    ("Govt seeks Parliament nod for Rs 41,000 crore extra defence spending", "RUMOUR"),
+    ("Centre to seek Parliament approval for Rs 41,000 crore extra defence spending", "RUMOUR"),
+    ("Parliament panel approves of Rs 9,000 crore railway plan", "RUMOUR"),
+    ("Budget 2027: FM allocates record Rs 2.93 lakh crore to railways", "BUDGETED"),
+    ("Govt doubles electronics component scheme outlay to Rs 40,000 crore", "BUDGETED"),
+    ("Govt may double electronics component scheme outlay to Rs 40,000 crore", "RUMOUR"),
+    ("Power Grid emerges as successful bidder for Rs 7,500 crore transmission project", "TENDERED"),
+    ("Adani Energy Solutions declared L1 for Rs 25,000 crore HVDC transmission project", "TENDERED"),
+    ("Adani Energy may emerge as successful bidder for Rs 7,500 crore transmission project", "RUMOUR"),
+    ("EFC clears Rs 10,000 crore electric bus scheme, Cabinet approval to follow", "RUMOUR"),
+    ("Solar stocks rally as Cabinet approval hopes for Rs 24,000 crore PLI rise", "RUMOUR"),
+    ("BEL hopeful of bagging Rs 30,000 crore QRSAM order from MoD", "RUMOUR"),
+    ("BEL hopes to bag Rs 30,000 crore QRSAM order from MoD", "RUMOUR"),
+])
+def test_parliament_winning_bidders_and_hopes(title, expected):
+    assert rules.stage(title) == expected
+
+
+@pytest.mark.parametrize("title", [
+    "Cabinet approval for Rs 15,000 crore semiconductor fab hits roadblock",
+    "Govt may scrap Rs 9,000 crore railway tender",
+    "Railways likely to cancel Rs 9,000 crore Kavach tender",
+    "Railways extends Rs 9,000 crore Kavach tender till March",
+])
+def test_a_blocked_or_extended_project_is_not_new_money(title):
+    e = rules.event(title)
+    assert headline.wrong_kind(title) or not rules.worth_reading(e)
+
+
+def test_ending_an_old_scheme_or_adding_time_to_it_can_still_be_an_approval():
+    for title in ("Cabinet approves Rs 20,000 crore solar scheme to scrap old diesel pumps", "Cabinet extends PM E-Drive electric bus scheme till 2028 with outlay of Rs 10,900 crore"):
+        assert headline.wrong_kind(title) is None and rules.worth_reading(rules.event(title)), title
+
+
+@pytest.mark.parametrize("title,expected", [
+    ("BEL receives orders worth Rs 5,900 crore for missile systems", "TENDERED"),
+    ("GRSE gets contract for five warships at Rs 25,000 crore from Indian Navy", "TENDERED"),
+    ("MDL wins Rs 99,000 crore submarine deal", "TENDERED"),
+    ("RVNL emerges L1 for Rs 7,120 crore railway project", "TENDERED"),
+    ("Mazagon Dock lowest bidder for Rs 70,000 crore submarine project", "TENDERED"),
+    ("Cabinet doubles solar PLI outlay to Rs 48,000 crore", "BUDGETED"),
+    ("PM Modi chairs Cabinet meet; Rs 20,000 crore nuclear project approved", "APPROVED"),
+    ("BEL may receive orders worth Rs 5,900 crore for missile systems", "RUMOUR"),
+    ("BEL expects to receive orders worth Rs 30,000 crore for missile systems", "RUMOUR"),
+    ("RVNL gets order to pay tax dues worth Rs 9,000 crore", "RUMOUR"),
+    ("RVNL gets tax demand order worth Rs 9,000 crore", "RUMOUR"),
+    ("RVNL gets court order on metro land worth Rs 9,000 crore", "RUMOUR"),
+    ("RVNL could emerge L1 for Rs 7,120 crore railway project", "RUMOUR"),
+    ("RVNL not lowest bidder for Rs 7,120 crore railway project", "RUMOUR"),
+    ("Cabinet may double solar PLI outlay to Rs 48,000 crore", "RUMOUR"),
+    ("PM Modi chairs Cabinet meet; Rs 20,000 crore nuclear project not approved", "RUMOUR"),
+    ("PM Modi chairs Cabinet meet; Rs 20,000 crore nuclear project to be approved", "RUMOUR"),
+])
+def test_orders_won_and_outlays_raised(title, expected):
+    assert rules.stage(title) == expected
+
+
+@pytest.mark.parametrize("title", [
+    "Congress alleges Rs 8,000 crore metro tender rigged",
+    "Cabinet approval for Rs 8,000 crore metro project illegal: HC",
+    "Railways spent Rs 1.5 lakh crore of budget allocation till November",
+    "Railway budget allocation Rs 2.65 lakh crore, 80% used till December",
+    "PM to lay foundation stone of Rs 8,000 crore metro rail projects approved by Cabinet",
+    "Railways discharges Rs 30,000 crore Vande Bharat tender",
+    "Shadow cabinet approves Rs 8,000 crore rail line",
+    "PM Modi to dedicate Rs 40,000 crore rail projects, tenders",
+    "BHEL awarded Rs 9,000 crore tax refund, nuclear plans on",
+])
+def test_disputed_spent_and_dropped_money(title):
+    e = rules.event(title)
+    assert headline.wrong_kind(title) or not rules.worth_reading(e)
+
+
+@pytest.mark.parametrize("title", [
+    "Cabinet approves Rs 9,000 crore plan to curb illegal mining with solar drones",
+    "Cabinet approves Rs 9,000 crore metro line; PM to lay foundation stone in March",
+    "Cabinet approves Rs 9,000 crore solar scheme, 80% of power to be used by farms",
+])
+def test_similar_words_about_a_new_approval(title): assert kept_in_january(title)
+
+
+@pytest.mark.parametrize("title", [
+    "Titagarh Rail receives Letter of Acceptance for Rs 9,000 crore Vande Bharat order",
+    "RVNL receives letter of acceptance for Rs 9,000 crore metro project",
+    "Cabinet signs off on Rs 9,000 crore nuclear mission",
+    "Cabinet backs Rs 9,000 crore plan for wind energy",
+    "Union Cabinet endorses Rs 9,000 crore nuclear mission",
+    "Cabinet accords sanction to Rs 9,000 crore nuclear mission",
+    "Cabinet expands solar PLI with Rs 48,000 crore outlay",
+    "Cabinet expands PM Surya Ghar outlay to Rs 75,021 crore",
+    "Alstom bags Rs 9,000 crore metro contract",
+])
+def test_more_ways_papers_say_a_decision_was_made(title):
+    assert headline.wrong_kind(title) is None and rules.worth_reading(rules.event(title))
+
+
+@pytest.mark.parametrize("title", [
+    "RVNL may get letter of acceptance for Rs 9,000 crore metro project",
+    "RVNL awaits letter of acceptance for Rs 9,000 crore metro project",
+    "RVNL expects letter of award for Rs 9,000 crore metro project",
+    "Cabinet to sign off on Rs 9,000 crore nuclear mission",
+    "Cabinet yet to sign off on Rs 9,000 crore nuclear mission",
+    "Cabinet may expand PM Surya Ghar outlay to Rs 75,021 crore",
+    "Cabinet minister backs Rs 9,000 crore plan for wind energy",
+    "Ministry of Power panel backs Rs 9,000 crore plan for wind energy",
+    "Power Ministry backs Rs 9,000 crore plan for wind energy",
+    "Railway Ministry endorses Rs 9,000 crore plan for bullet train",
+    "Cabinet backs off Rs 9,000 crore plan for wind energy",
+    "REC sanctions Rs 9,000 crore for solar project",
+    "IREDA has sanctioned Rs 9,000 crore for wind power this year",
+    "PFC sanctions Rs 9,000 crore to Adani Green for solar park",
+])
+def test_hopes_opinions_and_lenders_are_not_decisions(title):
+    assert headline.wrong_kind(title) or not rules.worth_reading(rules.event(title))
+
+
+@pytest.mark.parametrize("title", [
+    "Adani Green bags Rs 9,000 crore loan for solar project",
+    "Tata Power secures Rs 9,000 crore green loan for solar project",
+    "Cabinet approved Rs 9,000 crore solar scheme lies idle: report",
+    "Cabinet approval of Rs 9,000 crore nuclear mission challenged in court",
+    "Petition challenges Cabinet nod to Rs 9,000 crore metro project in HC",
+])
+def test_loans_idle_schemes_and_court_cases_are_not_new_money(title):
+    assert headline.wrong_kind(title) or not rules.worth_reading(rules.event(title))
+
+
+@pytest.mark.parametrize("title", [
+    "Cabinet approves Rs 9,000 crore loan guarantee scheme for solar projects",
+    "Cabinet approves Rs 9,000 crore solar scheme for land lying idle along railway lines",
+    "Cabinet approves Rs 9,000 crore grid upgrade for a challenging terrain in Ladakh, transmission lines",
+    "L&T bags Rs 9,000 crore metro contract funded by JICA loan",
+])
+def test_similar_words_about_real_money(title):
+    assert headline.wrong_kind(title) is None and rules.worth_reading(rules.event(title))
+
+
+@pytest.mark.parametrize("headline", [
+    "Navy to get 3 more Scorpene submarines as CCS clears Rs 36,000 crore deal", "Navy to get submarines: CCS clears Rs 36,000 crore deal",
+    "Navy to get submarines as the Union Cabinet clears Rs 36,000 crore deal", "India to sign Rafale deal as Cabinet approves Rs 63,000 crore plan for 26 fighter jets",
+])
+def test_what_someone_is_to_get_does_not_hide_the_approval_after_it(headline):
+    e = rules.event(headline); assert e["stage"] == "APPROVED" and rules.worth_reading(e)
+
+
+@pytest.mark.parametrize("headline", [
+    "L&T to get Rs 70,000 crore submarine deal as Cabinet weighs bids", "HAL to get Rs 62,000 crore fighter jet order as MoD nears decision",
+    "Navy to get submarines as CCS set to clear Rs 36,000 crore deal", "Navy to sign Rs 36,000 crore submarine deal: sources", "Mazagon Dock to sign Rs 70,000 crore submarine deal, CCS approval next month",
+])
+def test_a_deal_still_to_come_is_not_an_approval(headline): assert rules.stage(headline) in ("RUMOUR", "ANNOUNCED")
+
+
+@pytest.mark.parametrize("headline, sector", [
+    ("CCS clears Rs 45,000 crore Prachand helicopter deal", "defense"), ("Cabinet clears Rs 6,900 crore artillery gun deal", "defense"), ("CCS clears Rs 15,000 crore AMCA stealth jet project", "defense"),
+    ("CCS approves Rs 26,000 crore next-generation corvettes", "defense"), ("Cabinet approves Rs 31,000 crore MQ-9B drone deal", "defense"), ("Cabinet approves Rs 6,000 crore rail link to Bhutan", "railways"),
+    ("Cabinet clears Rs 9,500 crore rail bridge over Ganga", "railways"), ("Cabinet okays Rs 9,000 crore rail network expansion", "railways"), ("Cabinet approves Rs 36,000 crore rail plan", "railways"),
+    ("Cabinet approves Rs 76,000 crore chipmaking plan", "electronics_semis"), ("Cabinet approves Rs 20,000 crore atomic power plants", "nuclear"), ("Cabinet approves Rs 24,000 crore electrolyzer plan", "renewables"),
+    ("Cabinet approves Rs 67,000 crore tap water scheme", "water_infra"), ("Cabinet approves Rs 18,100 crore plan for advanced chemistry cells", "ev_mobility"), ("Cabinet approves Rs 10,300 crore artificial intelligence mission", "data_centers_ai"),
+])
+def test_other_names_for_the_same_sectors(headline, sector):
+    e = rules.event(headline); assert e and e["sector"] == sector and rules.worth_reading(e)
+
+
+@pytest.mark.parametrize("headline", ["Cabinet approves Rs 9,000 crore water tank repair scheme", "Cabinet approves Rs 9,000 crore plan for guard rails on highways", "Cabinet approves Rs 9,000 crore film fund"])
+def test_words_that_only_look_like_a_sector(headline): assert rules.event(headline) is None
+
+
+@pytest.mark.parametrize("text", [
+    "Opinion: The Rs 20,000 crore nuclear mission Cabinet approved is too small", "Parliament panel pulls up ministry over Rs 20,000 crore nuclear mission approved by Cabinet",
+    "Solar PLI: Rs 24,000 crore scheme awarded to 11 firms has created 18.5 GW, says minister", "Cabinet approves selling 5% stake in RVNL for Rs 6,000 crore, railways", "Cabinet approves Rs 7,000 crore IPO of railway PSU",
+    "Budget 2026 allocated Rs 2.78 lakh crore to railways, only half spent", "Cabinet approves Rs 8,000 crore payout after arbitral award, metro project to go on", "Two held for duping firm with fake Rs 9,000 crore railway tender",
+    "Fake letter claims Cabinet approved Rs 9,000 crore solar scheme: PIB", "Nvidia wins Rs 9,000 crore chip order from Saudi",
+])
+def test_comment_hoaxes_sales_and_court_awards_are_held_back(text): assert headline.wrong_kind(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Cabinet approves Rs 9,000 crore chip plan to curb fake electronics", "Cabinet approves Rs 9,000 crore solar scheme for only half the cost", "Cabinet approves Rs 9,000 crore rail line, half of it in Bihar",
+    "Cabinet approves Rs 9,000 crore solar scheme that will have created 2 lakh jobs by 2030", "Public opinion aside, Cabinet approves Rs 9,000 crore nuclear plant", "Cabinet approves raising rail safety outlay to Rs 9,000 crore",
+])
+def test_approvals_that_share_a_word_with_those_are_kept(text): assert not headline.wrong_kind(text) and rules.worth_reading(rules.event(headline.clean(text)))
+
+
+@pytest.mark.parametrize("text, size", [
+    ("FM provides Rs 2.5 lakh crore for railway capex in Budget", 250000), ("FM Sitharaman announces Rs 50,000 crore nuclear energy mission in Budget 2027", 50000), ("Budget 2027 LIVE: Rs 50,000 crore for nuclear mission, says FM", 50000),
+    ("Budget proposes Rs 50,000 crore outlay for semiconductor mission", 50000), ("Budget 2027: FM announces new Rs 9,000 crore chip fund", 9000), ("Budget 2027: Rs 9,000 crore chip fund announced", 9000),
+    ("Rs 9,000 crore chip fund announced in Union Budget 2027", 9000), ("Budget 2027 highlights: Rs 9,000 crore for nuclear, Rs 2.9 lakh crore for railways", 290000), ("Govt to spend Rs 9,000 crore on semiconductors: FM in Budget speech", 9000),
+    ("Budget 2027: Capex for railways at Rs 2.9 lakh crore", 290000), ("Budget 2027: Railways capex at record Rs 2.9 lakh crore", 290000), ("Budget 2027-28: Rs 2.9 lakh crore allocation for Indian Railways", 290000),
+    ("FM gives Rs 2.9 lakh crore to Railways in Budget", 290000), ("Union Budget: Defence outlay at Rs 7.9 lakh crore", 790000),
+])
+def test_more_ways_papers_write_budget_day(text, size):
+    e = rules.event(headline.clean(text)); assert (e["stage"], e["size_crore"]) == ("BUDGETED", size) and not headline.wrong_kind(text) and rules.worth_reading(e)
+
+
+@pytest.mark.parametrize("text", [
+    "FM may announce Rs 9,000 crore solar scheme in Budget 2027", "FM to announce Rs 9,000 crore nuclear package in Budget", "Ahead of Budget, FM announces Rs 9,000 crore solar review", "CII's budget memorandum proposes Rs 9,000 crore solar fund",
+    "Budget 2027: Jal Jeevan Mission allocation slashed to Rs 17,000 crore", "Budget 2027: Railways' revised estimate at Rs 2.5 lakh crore", "Rs 9,000 crore chip fund announced in Budget not yet launched",
+    "Rs 9,000 crore solar fund announced in last year's Budget remains on paper", "Rs 9,000 crore data centre announced by Reliance days after Budget", "Budget 2027: Tata Power outlay on solar at Rs 9,000 crore",
+    "Adani announces Rs 9,000 crore solar plant after Budget", "Budget 2027: Rs 9,000 crore chip fund to be announced", "Budget 2027: Railway stocks rally as Rs 2.5 lakh crore capex expected",
+])
+def test_wishes_cuts_and_company_plans_round_the_budget_are_not_money(text): assert headline.wrong_kind(text) or not rules.worth_reading(rules.event(headline.clean(text)))
+
+
+@pytest.mark.parametrize("text", [
+    "Deadline for Rs 7,000 crore nuclear tender extended to March", "Bid submission date for Rs 7,000 crore railway tender extended", "NTPC extends deadline for Rs 7,000 crore nuclear tender", "SECI postpones Rs 7,000 crore battery storage tender",
+    "Only two bids for Rs 7,000 crore railway tender", "Finance Ministry objects to Rs 24,000 crore solar scheme approved by Cabinet", "RBI flags risks in Rs 24,000 crore solar scheme approved by Cabinet",
+    "Farmers protest Rs 24,000 crore railway line approved by Cabinet",
+])
+def test_late_tenders_and_objections_are_held_back(text): assert headline.wrong_kind(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Farmers end protest as Cabinet approves Rs 9,000 crore railway line", "Cabinet approves Rs 9,000 crore solar scheme amid farmer protests", "Cabinet approves Rs 9,000 crore railway line, deadline extended to 2030",
+    "Cabinet approves solar mission worth 9,000 crore", "Cabinet approves nuclear mission of 9,000 crore", "Railways awards Rs 9,000 crore project to L&T",
+])
+def test_approvals_near_a_protest_or_a_deadline_and_amounts_without_rs(text): assert not headline.wrong_kind(text) and rules.event(headline.clean(text))["size_crore"] == 9000 and rules.worth_reading(rules.event(headline.clean(text)))
+
+
+@pytest.mark.parametrize("text", ["Railways may award Rs 9,000 crore project to L&T", "Railways to award Rs 9,000 crore project next month"])
+def test_an_award_still_to_come_is_not_one(text): assert not rules.worth_reading(rules.event(headline.clean(text)))
+
+
+@pytest.mark.parametrize("text, size", [
+    ("Govt approves Rs 22,919 crore electronics component scheme, says Vaishnaw after cabinet meet", 22919), ("Union Budget 2027: Railways allocated record Rs 2.78 lakh crore", 278000),
+    ("Budget 2027: Rs 2.9 lakh crore capex for Railways", 290000), ("FM Sitharaman raises defence allocation to Rs 8.2 lakh crore", 820000), ("Cabinet gives its stamp of approval to Rs 9,000 crore railway plan", 9000),
+    ("Cabinet gives Rs 11,000-crore go-ahead for railway freight corridor", 11000), ("Budget 2027: Record Rs 2.78 lakh crore for Railways", 278000),
+    ("Cabinet approves Rs 9,000 crore railway project, opposition questions timing", 9000),
+])
+def test_more_approvals_and_budget_lines_are_read(text, size):
+    e = rules.event(headline.clean(text)); assert round(e["size_crore"]) == size and not headline.wrong_kind(text) and rules.worth_reading(e)
+
+
+@pytest.mark.parametrize("text", [
+    "Congress questions Cabinet approval of Rs 9,000 crore railway project", "Cabinet approval for Rs 8,000 crore rail line yet to come", "Court upholds Rs 9,000 crore railway tender award",
+    "Approved by Cabinet, Rs 9,000 crore railway line still on paper", "Cabinet approves MoU with Japan on semiconductor; Rs 10,000 crore investment seen", "Rs 9,000 crore railway tender: Siemens, Alstom in fray",
+    "Bidders for Rs 9,000 crore railway tender seek more time", "Govt denies Cabinet approved Rs 9,000 crore solar scheme", "Rs 9,000 crore railway tender: Alstom moves court after losing",
+    "Cabinet approves Rs 9,000 crore cut in railway capex", "Railways cuts Rs 9,000 crore tender to size", "Semiconductor mission 2.0 worth Rs 1 lakh crore awaits Cabinet go-ahead",
+    "Railways' Rs 9,000 crore tender draws three bidders", "L&T lowest bidder? Rs 9,000 crore railway tender explained", "How the Rs 76,000 crore semiconductor scheme approved by Cabinet changed India",
+    "Cost of Rs 9,000 crore railway project approved by Cabinet doubles", "Cost overrun: railway line sanctioned at Rs 9,000 crore now to cost Rs 18,000 crore", "RTI reveals Rs 9,000 crore railway tender flaws",
+    "Work begins on Rs 9,000 crore railway line approved by Cabinet", "Deadline for Rs 9,000 crore railway line approved by Cabinet pushed to 2030", "PM lays foundation stone of Rs 9,000 crore railway project approved by Cabinet",
+    "PM reviews Rs 9,000 crore railway project sanctioned under Gati Shakti", "Rs 9,000 crore solar tender: lowest tariff at Rs 2.5 per unit", "SJVN's Rs 9,000 crore solar tender oversubscribed",
+    "Chinese firms barred from Rs 9,000 crore railway tender", "Chinese firm allowed to bid in Rs 9,000 crore railway tender", "Cabinet approves Rs 9,000 crore equity sale in railway PSU",
+    "Cabinet approves listing of railway PSU, govt eyes Rs 9,000 crore", "Ministry prepares Rs 9,000 crore solar tender", "Draft Rs 9,000 crore railway tender out for comments",
+    "Cabinet nod to Rs 9,000 crore railway line a poll gimmick: Congress", "Cabinet approved Rs 9,000 crore railway line without study: report", "Cabinet approved Rs 9,000 crore railway line, but no work in two years",
+    "After Cabinet nod, Rs 9,000 crore railway line faces green hurdles", "Railways completes Rs 9,000 crore line sanctioned by Cabinet",
+])
+def test_bids_in_progress_reviews_and_reactions_are_not_new_money(text): assert headline.wrong_kind(text) or not rules.worth_reading(rules.event(headline.clean(text)))
+
+
+@pytest.mark.parametrize("text, size", [
+    ("Cabinet approves Rs 9,000 crore railway line, construction to start in April", 9000), ("Cabinet clears Rs 9,000 crore semiconductor unit, third fab in Gujarat", 9000),
+    ("Cabinet approves Rs 9,000 crore railway line; work on survey begins", 9000), ("L&T wins Rs 9,000 crore railway contract, beats three bidders", 9000),
+    ("Cabinet approves Rs 9,000 crore solar scheme, now open to eligible farmers", 9000), ("Cabinet okays Rs 9,000 crore cost escalation for metro project", 9000),
+    ("Cabinet approves revised cost of Rs 9,000 crore for railway line", 9000), ("MoD signs Rs 9,000 crore missile contract with BDL", 9000),
+    ("Cabinet approves Rs 12,000 crore railway project in Andhra, will help farmers in race to market", 12000), ("DAC clears Rs 9,000 crore missile buy for Navy", 9000),
+    ("Power Ministry approves Rs 9,000 crore transmission schemes", 9000), ("Cabinet approves Rs 9,000 crore green hydrogen hub; experts welcome move", 9000),
+    ("Cabinet clears Rs 9,000 crore line from Indore to Manmad railway station", 9000), ("Cabinet approves Rs 8,000 crore hydro project, allays court concerns", 8000), ("NTPC awards Rs 9,000 crore nuclear contract to BHEL", 9000),
+])
+def test_approvals_that_share_words_with_those_still_pass(text, size):
+    e = rules.event(headline.clean(text)); assert round(e["size_crore"]) == size and not headline.wrong_kind(text) and rules.worth_reading(e)
+
+
+@pytest.mark.parametrize("text", [
+    "Order inflow of Rs 9,000 crore: BHEL wins thermal and nuclear contracts in Q3", "Railways awarded Rs 2 lakh crore contracts so far this year", "Cabinet approves Rs 9,000 crore bailout for metro rail firm", "Parliament panel asks why Rs 9,000 crore railway contract was awarded",
+    "ED attaches assets in Rs 9,000 crore solar tender case", "Startup gets Rs 9,000 crore valuation after winning defence contract", "Cabinet approves pay hike for railway staff, Rs 9,000 crore burden", "Cabinet approves Rs 9,000 crore pension scheme for railway staff",
+])
+def test_totals_rescues_and_staff_costs_are_not_new_projects(text): assert headline.wrong_kind(text)
+
+
+@pytest.mark.parametrize("text, size", [
+    ("Budget 2027-28: Sitharaman allots Rs 20,000 crore to nuclear mission", 20000), ("Cabinet approves Rs 9,000 crore railway line, work to start this fiscal", 9000), ("MoD signs Rs 62,370 crore contract for 97 Tejas jets, largest this fiscal", 62370), ("L&T bags Rs 7,000 crore railway order", 7000),
+])
+def test_new_money_close_to_those_is_kept(text, size):
+    e = rules.event(headline.clean(text)); assert e["size_crore"] == size and not headline.wrong_kind(text) and rules.worth_reading(e)

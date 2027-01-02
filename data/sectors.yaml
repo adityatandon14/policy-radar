@@ -3,7 +3,7 @@
 # The language model is never asked to name a company. If a company isn't here, it can't appear in the output.
 
 defense:
-  keywords: [defence, defense, dac, mod, tejas, armed forces, air force, indian army, indian navy, fighter, rafale, predator drone, warship, howitzer, indigenisation, idex, mod contract, defence export, ordnance, missile, torpedo, torpedoes, carbine, submarine, frigate, fighter jet, emergency procurement, make in india defence]
+  keywords: [defence, defense, dac, mod, tejas, armed forces, air force, indian army, indian navy, fighter, rafale, predator drone, warship, howitzer, indigenisation, idex, mod contract, defence export, ordnance, missile, torpedo, torpedoes, carbine, submarine, frigate, fighter jet, emergency procurement, make in india defence, helicopter, artillery, atags, amca, stealth jet, stealth fighter, corvette, destroyer, minesweeper, minehunter, aircraft carrier, battle tank, light tank, combat vehicle, ammunition, brahmos, scorpene, s-400, mq-9, mq-9b, spy satellite, military satellite]
   companies:
     - {ticker: HAL, name: "Hindustan Aeronautics", link: 1}
     - {ticker: BEL, name: "Bharat Electronics", link: 1}
@@ -19,7 +19,7 @@ defense:
     - {ticker: BHARATFORG, name: "Bharat Forge", link: 3}
 
 railways:
-  keywords: [railway, rail line, rail project, "rail, highway", "rail, road", rail and highway, rail & highway, rail and road, rail expansion, rail corridor, rail doubling, multitracking, multi-tracking, vande bharat, kavach, wagons, rolling stock, dfc, dedicated freight, rail capex, station redevelopment, metro rail, metro line, metro project, metro phase, metro corridor, metro expansion, metro extension, metro tender, delhi metro, mumbai metro, pune metro, thane metro, nagpur metro, kolkata metro, chennai metro, bengaluru metro, bangalore metro, namma metro, hyderabad metro, kochi metro, ahmedabad metro, surat metro, lucknow metro, kanpur metro, agra metro, patna metro, jaipur metro, bhopal metro, indore metro, noida metro, gurugram metro, high speed rail, high-speed rail, bullet train, suburban rail, suburban train, underground metro, locomotive]
+  keywords: [railway, rail line, rail project, "rail, highway", "rail, road", rail and highway, rail & highway, rail and road, rail expansion, rail infra, rail infrastructure, rail corridor, rail doubling, multitracking, multi-tracking, vande bharat, kavach, wagons, rolling stock, dfc, dedicated freight, rail capex, station redevelopment, metro rail, metro line, metro project, metro phase, metro corridor, metro expansion, metro extension, metro tender, metro contract, metro order, delhi metro, mumbai metro, pune metro, thane metro, nagpur metro, kolkata metro, chennai metro, bengaluru metro, bangalore metro, namma metro, hyderabad metro, kochi metro, ahmedabad metro, surat metro, lucknow metro, kanpur metro, agra metro, patna metro, jaipur metro, bhopal metro, indore metro, noida metro, gurugram metro, high speed rail, high-speed rail, bullet train, suburban rail, suburban train, underground metro, locomotive, rail link, rail bridge, rail route, rail network, rail connectivity, rail electrification, rail upgrade, rail modernisation, rail plan, rail scheme, rail safety, rail track]
   companies:
     - {ticker: RVNL, name: "Rail Vikas Nigam", link: 1}
     - {ticker: IRCON, name: "IRCON International", link: 1}
@@ -48,7 +48,7 @@ power_grid:
     - {ticker: GENUSPOWER, name: "Genus Power (smart meters)", link: 2}
 
 renewables:
-  keywords: [solar, almm, pm surya ghar, rooftop solar, wind auction, green hydrogen, electrolyser, renewable, module manufacturing, solar pli, net metering, battery storage, battery energy storage, energy storage, bess, pumped hydro, wind energy, wind power, offshore wind, wind farm, hydropower, hydro power, hydro project, hydroelectric, hydro electric, hydro-electric]
+  keywords: [solar, almm, pm surya ghar, rooftop solar, wind auction, green hydrogen, electrolyser, renewable, module manufacturing, solar pli, net metering, battery storage, battery energy storage, energy storage, bess, pumped hydro, wind energy, wind power, offshore wind, wind farm, hydropower, hydro power, hydro project, hydroelectric, hydro electric, hydro-electric, hydro-power, electrolyzer, green ammonia, grid-scale battery]
   companies:
     - {ticker: WAAREEENER, name: "Waaree Energies", link: 1}
     - {ticker: PREMIERENE, name: "Premier Energies", link: 1}
@@ -62,7 +62,7 @@ renewables:
     - {ticker: SWSOLAR, name: "Sterling & Wilson RE", link: 2}
 
 nuclear:
-  keywords: [nuclear, smr, small modular reactor, bharat small reactor, npcil, atomic energy, uranium, phwr]
+  keywords: [nuclear, smr, small modular reactor, bharat small reactor, npcil, atomic energy, uranium, phwr, atomic power, atomic plant]
   companies:
     - {ticker: LT, name: "Larsen & Toubro", link: 1}
     - {ticker: BHEL, name: "BHEL", link: 1}
@@ -73,7 +73,7 @@ nuclear:
     - {ticker: KIRLOSBROS, name: "Kirloskar Brothers", link: 2}
 
 ev_mobility:
-  keywords: [electric vehicle, electric bus, electric buses, e-bus, e-buses, ev subsidy, fame, pm e-drive, charging infrastructure, battery pli, cell manufacturing, giga factory, lithium]
+  keywords: [electric vehicle, electric bus, electric buses, e-bus, e-buses, ev subsidy, fame, pm e-drive, charging infrastructure, battery pli, cell manufacturing, giga factory, lithium, ev battery, advanced chemistry cell, acc battery]
   companies:
     - {ticker: TATAMOTORS, name: "Tata Motors", link: 1}
     - {ticker: M&M, name: "Mahindra & Mahindra", link: 1}
@@ -86,7 +86,7 @@ ev_mobility:
     - {ticker: EXICOM, name: "Exicom Tele-Systems (chargers)", link: 2}
 
 electronics_semis:
-  keywords: [semiconductor, semicon, fab, osat, atmp, electronics manufacturing, electronics component, electronic component, components pli, display fab, chip, ism, mobile manufacturing]
+  keywords: [semiconductor, semicon, fab, osat, atmp, electronics manufacturing, electronics component, electronic component, components pli, display fab, chip, ism, mobile manufacturing, chipmaking, chip-making, chipmaker, microchip]
   companies:
     - {ticker: DIXON, name: "Dixon Technologies", link: 1}
     - {ticker: KAYNES, name: "Kaynes Technology (OSAT)", link: 1}
@@ -98,7 +98,7 @@ electronics_semis:
     - {ticker: MOSCHIP, name: "MosChip (design services)", link: 2}
 
 water_infra:
-  keywords: [jal jeevan, amrut, sewage, water treatment, desalination, river linking, namami gange, water supply]
+  keywords: [jal jeevan, amrut, sewage, water treatment, desalination, river linking, namami gange, water supply, tap water, drinking water, interlinking of rivers, river interlinking]
   companies:
     - {ticker: WABAG, name: "VA Tech Wabag", link: 1}
     - {ticker: IONEXCHANG, name: "Ion Exchange", link: 1}
@@ -106,7 +106,7 @@ water_infra:
     - {ticker: THERMAX, name: "Thermax", link: 2}
 
 data_centers_ai:
-  keywords: [data centre, data center, ai mission, gpu, cloud region, hyperscaler, india ai, indiaai, compute capacity, digital infrastructure]
+  keywords: [data centre, data center, ai mission, gpu, cloud region, hyperscaler, india ai, indiaai, compute capacity, digital infrastructure, ai compute, artificial intelligence mission]
   companies:
     - {ticker: ANANTRAJ, name: "Anant Raj (DC campuses)", link: 1}
     - {ticker: NETWEB, name: "Netweb Technologies (servers)", link: 1}
