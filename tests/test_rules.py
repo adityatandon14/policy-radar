@@ -878,3 +878,24 @@ def test_more_ways_papers_say_a_decision_was_made(title):
 ])
 def test_hopes_opinions_and_lenders_are_not_decisions(title):
     assert headline.wrong_kind(title) or not rules.worth_reading(rules.event(title))
+
+
+@pytest.mark.parametrize("title", [
+    "Adani Green bags Rs 9,000 crore loan for solar project",
+    "Tata Power secures Rs 9,000 crore green loan for solar project",
+    "Cabinet approved Rs 9,000 crore solar scheme lies idle: report",
+    "Cabinet approval of Rs 9,000 crore nuclear mission challenged in court",
+    "Petition challenges Cabinet nod to Rs 9,000 crore metro project in HC",
+])
+def test_loans_idle_schemes_and_court_cases_are_not_new_money(title):
+    assert headline.wrong_kind(title) or not rules.worth_reading(rules.event(title))
+
+
+@pytest.mark.parametrize("title", [
+    "Cabinet approves Rs 9,000 crore loan guarantee scheme for solar projects",
+    "Cabinet approves Rs 9,000 crore solar scheme for land lying idle along railway lines",
+    "Cabinet approves Rs 9,000 crore grid upgrade for a challenging terrain in Ladakh, transmission lines",
+    "L&T bags Rs 9,000 crore metro contract funded by JICA loan",
+])
+def test_similar_words_about_real_money(title):
+    assert headline.wrong_kind(title) is None and rules.worth_reading(rules.event(title))
