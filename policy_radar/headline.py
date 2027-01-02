@@ -9,13 +9,16 @@ from .rules import tidy
 
 MAX_AGE_DAYS = 7
 NEEDS = {r"\bkavach\b": r"\brail|\btrain|\bloco|\bsignal|\btrack|\bstation|\bmetro\b"}   # Kavach is a train system and also a common name
-NOT_NEW_MONEY = re.compile(r"\bextends? [^;]{0,30}\b(?:bids?|bidding|tender) (?:submission )?(?:deadline|date)|\bno (?:firm|company|bidder|taker|bid)s?\b|\bfact[- ]?check\b|\bunder-?subscribed\b|\b(?:poor|tepid|lukewarm|muted) response\b|\bunclaimed\b|\bno takers\b|\bfail(?:s|ed)? to\b|\blapses?\b|\bbonus\b|\bdearness allowance\b|"
+NOT_NEW_MONEY = re.compile(r"\bextends? [^;]{0,30}\b(?:bids?|bidding|tender) (?:submission )?(?:deadline|date)|\bno (?:firm|company|bidder|taker|bid)s?\b|\bfact[- ]?check\b|\bunder-?subscribed\b|\b(?:poor|tepid|lukewarm|muted) response\b|\bunclaimed\b|\bno takers\b|\b(?:zero|single) bids?\b|\border(?:s|ed) [^;]{0,40}\bto pay\b|\b(?:approve[sd]?|clear(?:s|ed)) (?:changes|amendments?|tweaks) (?:to|in) (?:the )?(?:rs\.?|₹)|\bfail(?:s|ed)? to\b|\blapses?\b|\bbonus\b|\bdearness allowance\b|"
                            r"\bapprov(?:es|ed|al (?:of|for)) (?:the )?(?:\w+ )?(?:closure|scrapping|winding[- ]up|withdrawal|cut|reduction(?! in (?:carbon|emission|pollution))|sale|disinvestment|divestment|privati[sz]ation) |"      # money going the other way
                            r"\b(?:approv|clear)\w* (?:the )?(?:raising|hiking|increasing|hike in|increase in) (?:of )?(?:the )?fdi\b|\bfund[- ]?rais(?:e|ing)\b|\butili[sz]e[sd]? [\d.]+ ?(?:%|per ?cent|pc)|\bin limbo\b|\bto re-?tender\b|\bawarded [^;]{0,30}\b(?:penalty|damages|compensation)\b|"
                            r"\b(?:approve[sd]?|clear(?:s|ed))\b(?:(?!\b(?:which|what|who|whom|how|why|when|where|will|can|is|are|stocks?)\b)[^?:;|])*\?|"      # "Cabinet approves Rs 20,000 crore mission? Here's the truth"
                            r"\bnot a (?:single )?rupee\b|\bonly (?:rs\.?|₹) ?[\d.,]+ [\w ]{2,12} of (?:the )?(?:rs\b|₹)|\b(?:slow|under-?)[- ]?spending\b|\bunspent\b|\bloses (?!out)[^;]{0,40}\b(?:tender|contract|order|bid)\b|"
                            r"\b(?:pending|overdue) (?:payments?|dues|bills)\b|\bwrit(?:e|es|ing|ten)[- ]?offs?\b|\b(?:went|goes|lying|lies|remains?|left) unused\b|"
-                           r"\bre-?(?:issues|floats|tenders|invites) [^;]{0,60}(?:\brs\b|₹)", re.I)
+                           r"\bre-?(?:issues|floats|tenders|invites) [^;]{0,60}(?:\brs\b|₹)|"
+                           r"\b(?:approve[sd]?|clear(?:s|ed)|sanction(?:s|ed)) (?:rs\.?|₹) ?[\d.,]+[ -](?:lakh )?(?:crores?|cr)\b (?:\w+ ){0,2}?(?:compensation|arrears|dues|loan waivers?)\b|\bsanctions [^;]{0,40}\bloans?\b(?! (?:scheme|fund|guarantee))|"
+                           r"\bda hike\b|\bhike in (?:\w+ )?(?:fares?|tariffs?|freight rates?)\b|\b(?:surrender(?:s|ed)?|hand(?:s|ed) back) (?:rs\.?|₹)|\bspen[dt]s? (?:only|just)\b|\b(?:capex|budget|funds?) utili[sz]ation\b|"
+                           r"\b(?:line|project|scheme|mission|plan|corridor)s? (?:is |are |still |remains? |sanctioned (?:in|for) \w+ )*stuck\b|\bmiss(?:es|ed) (?:\w+ )?deadlines?\b|\bslams?\b[^;]{0,60}\b(?:approv\w+|nod|tender|contract)\b", re.I)
 # A total for past years, or an old approval looked back on.
 LOOKING_BACK = re.compile(r"\b(?:approved|awarded|sanctioned|cleared|signed)\b[^;]{0,80}?(?:(?<!announced )(?<!proposed )\blast (?:year|month)\b|\bsince (?:19|20)\d\d\b|\bin (?:the )?(?:last|past) \w+ (?:years|months)\b)|"
                           r"\bha(?:s|ve) (?:approved|awarded|sanctioned|cleared|signed)\b[^;]{0,80}?\bin \w+ years\b|^in (?:the )?(?:last |past )?\w+ years,|^(?:a|one|two|three|five|\d+) years? (?:of|on)\b|^throwback\b|"

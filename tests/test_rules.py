@@ -692,3 +692,69 @@ def test_more_ways_an_approval_is_written(title): assert kept_in_january(title)
     "Centre clears Rs 63,000 crore dues to buy peace with defence suppliers",
 ])
 def test_old_approvals_questions_and_money_going_elsewhere(title): assert not kept_in_january(title)
+
+
+@pytest.mark.parametrize("title", [
+    "Railway Board approves Rs 9,000 crore Kavach rollout",
+    "Railway Ministry approves Rs 7,000 crore rail line doubling in Odisha",
+    "Ministry of Railways approves Rs 7,000 crore rail line doubling in Odisha",
+    "Railways approves Rs 9,000 crore Kavach project",
+    "Power Ministry approves Rs 6,000 crore transmission scheme for Rajasthan renewable zone",
+    "Ministry of Power clears Rs 9,000 crore transmission scheme",
+    "Adani Energy gets LoI for Rs 25,000 crore HVDC transmission project",
+    "Power Grid receives letter of intent for Rs 9,000 crore transmission project",
+])
+def test_the_railway_board_the_power_ministry_and_letters_of_intent(title): assert kept_in_january(title)
+
+
+@pytest.mark.parametrize("title", [
+    "Railway Ministry approval awaited for Rs 9,000 crore metro line",
+    "Railway Board to approve Rs 9,000 crore Kavach rollout",
+    "Awaiting Railway Board nod for Rs 9,000 crore Kavach rollout",
+    "Power Ministry clears air on Rs 9,000 crore transmission plan",
+    "Railways clears Rs 9,000 crore dues of Vande Bharat suppliers",
+    "Adani signs LoI to invest Rs 25,000 crore in solar at Gujarat summit",
+    "Cabinet approves Rs 9,000 crore compensation for railway land losers",
+    "Cabinet approves Rs 9,000 crore solar subsidy arrears",
+    "Cabinet approves Rs 9,000 crore loan waiver for solar farmers",
+    "IREDA sanctions Rs 9,000 crore loans for solar projects",
+    "Cabinet approves 3% DA hike, Rs 9,448 crore burden; railways staff benefit",
+    "Cabinet approves hike in railway fares, to earn Rs 9,000 crore",
+    "Defence ministry surrenders Rs 9,000 crore of budget allocation",
+    "Railways hands back Rs 9,000 crore of budget allocation",
+    "Railways spent only 40% of Rs 2.52 lakh crore capex sanctioned",
+    "Railways' capex utilisation hits Rs 1.9 lakh crore of budget allocation",
+    "Cabinet approved Rs 9,000 crore metro line stuck for want of land",
+    "Metro line approved by Cabinet misses deadline, cost up by Rs 9,000 crore",
+    "Opposition slams Cabinet approval of Rs 9,000 crore nuclear mission",
+    "Cabinet clears Bill to let private firms build nuclear plants; market worth Rs 9 lakh crore",
+])
+def test_more_money_that_is_not_a_new_approval(title): assert not kept_in_january(title)
+
+
+@pytest.mark.parametrize("title", [
+    "Cabinet approves Rs 9,000 crore to revive stuck metro projects",
+    "Cabinet approves Rs 9,000 crore metro line; Congress slams timing",
+    "Cabinet approves Rs 9,000 crore solar plan, arrears to be settled separately",
+    "Cabinet approves Rs 9,000 crore interest-free loan scheme for chip plants",
+    "Cabinet sanctions Rs 9,000 crore for railway line",
+])
+def test_similar_words_in_a_real_approval(title): assert kept_in_january(title)
+
+
+@pytest.mark.parametrize("title", [
+    "Solar tender worth Rs 9,000 crore gets zero bids",
+    "Court orders Delhi Metro to pay Rs 8,000 crore awarded to DAMEPL",
+    "Cabinet approves changes to Rs 24,000 crore solar PLI rules",
+    "Cabinet clears amendments in Rs 24,000 crore solar PLI scheme",
+    "Vaishnaw says Rs 1 lakh crore rail projects sanctioned in Bengal stuck",
+])
+def test_no_bids_court_payments_and_changed_rules(title): assert not kept_in_january(title)
+
+
+@pytest.mark.parametrize("title", [
+    "MoD inks pacts worth Rs 9,000 crore for anti-tank missile systems",
+    "Govt clears Rs 10,000 crore missile purchase for S-400",
+    "Cabinet approves changes to solar PLI, adds Rs 9,000 crore",
+])
+def test_pacts_and_missile_purchases(title): assert kept_in_january(title)
