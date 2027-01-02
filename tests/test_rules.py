@@ -1024,3 +1024,17 @@ def test_bids_in_progress_reviews_and_reactions_are_not_new_money(text): assert 
 ])
 def test_approvals_that_share_words_with_those_still_pass(text, size):
     e = rules.event(headline.clean(text)); assert round(e["size_crore"]) == size and not headline.wrong_kind(text) and rules.worth_reading(e)
+
+
+@pytest.mark.parametrize("text", [
+    "Order inflow of Rs 9,000 crore: BHEL wins thermal and nuclear contracts in Q3", "Railways awarded Rs 2 lakh crore contracts so far this year", "Cabinet approves Rs 9,000 crore bailout for metro rail firm", "Parliament panel asks why Rs 9,000 crore railway contract was awarded",
+    "ED attaches assets in Rs 9,000 crore solar tender case", "Startup gets Rs 9,000 crore valuation after winning defence contract", "Cabinet approves pay hike for railway staff, Rs 9,000 crore burden", "Cabinet approves Rs 9,000 crore pension scheme for railway staff",
+])
+def test_totals_rescues_and_staff_costs_are_not_new_projects(text): assert headline.wrong_kind(text)
+
+
+@pytest.mark.parametrize("text, size", [
+    ("Budget 2027-28: Sitharaman allots Rs 20,000 crore to nuclear mission", 20000), ("Cabinet approves Rs 9,000 crore railway line, work to start this fiscal", 9000), ("MoD signs Rs 62,370 crore contract for 97 Tejas jets, largest this fiscal", 62370), ("L&T bags Rs 7,000 crore railway order", 7000),
+])
+def test_new_money_close_to_those_is_kept(text, size):
+    e = rules.event(headline.clean(text)); assert e["size_crore"] == size and not headline.wrong_kind(text) and rules.worth_reading(e)
