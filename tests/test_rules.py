@@ -495,3 +495,24 @@ def test_more_real_headlines_that_were_misread(text, sector, stage, size):
     "Ladakh gets Rs 9,000 crore transmission scheme proposal", "NCT to clear Rs 9,980 crore transmission schemes", "Rs 9,000 crore solar project awaits nod, land cleared", "Rs 9,000 crore railway line: half of land cleared",
 ])
 def test_an_approval_with_nobody_named_has_to_be_plain(text): assert not rules.worth_reading(rules.event(text))
+
+
+@pytest.mark.parametrize("text,sector,stage,size", [
+    ("Cabinet Approves INR 22,919 Cr PLI Scheme For Electronics Components", "electronics_semis", "APPROVED", 22919),
+    ("PLI booster: Cabinet approves Rs 22,919 cr Electronics Component Manufacturing Scheme", "electronics_semis", "APPROVED", 22919),
+    ("Government signs mega deal for 97 Tejas Mark 1A jets worth Rs 62,370 crore", "defense", "TENDERED", 62370),
+    ("Govt seals Rs 62,000-cr contract with HAL to procure 97 Tejas jets for IAF", "defense", "TENDERED", 62000),
+    ("Govt inks deal with HAL for procurement of 97 Tejas Mark 1A jets worth Rs 62,370 crore for IAF", "defense", "TENDERED", 62370),
+    ("Rs 24,000 crore order: Multibagger railways wagon company and Bharat Heavy Electricals Limited inks contract with Indian Railways", "railways", "TENDERED", 24000),
+    ("BHEL, Titagarh Wagons shares in demand on receiving Rs 9,600 crore Vande Bharat trains order from Railways", "railways", "TENDERED", 9600),
+])
+def test_contracts_and_component_schemes_from_real_headlines(text, sector, stage, size):
+    e = rules.event(text)
+    assert e and (e["sector"], e["stage"], e["size_crore"]) == (sector, stage, size) and rules.worth_reading(e)
+
+
+@pytest.mark.parametrize("text", [
+    "Govt to sign deal for 97 Tejas jets worth Rs 62,370 crore", "Government yet to ink deal for Tejas jets worth Rs 62,370 crore", "India signs loan deal for Chennai Metro worth Rs 9,000 crore",
+    "Govt may seal Rs 62,000 crore contract with HAL for Tejas jets", "HAL hopes of receiving Rs 62,000 crore Tejas order", "Govt signs deal to end Rs 9,000 crore metro row",
+])
+def test_deals_that_are_not_contracts_yet(text): assert not rules.worth_reading(rules.event(text))

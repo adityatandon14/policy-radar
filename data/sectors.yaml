@@ -86,7 +86,7 @@ ev_mobility:
     - {ticker: EXICOM, name: "Exicom Tele-Systems (chargers)", link: 2}
 
 electronics_semis:
-  keywords: [semiconductor, semicon, fab, osat, atmp, electronics manufacturing, components pli, display fab, chip, ism, mobile manufacturing]
+  keywords: [semiconductor, semicon, fab, osat, atmp, electronics manufacturing, electronics component, electronic component, components pli, display fab, chip, ism, mobile manufacturing]
   companies:
     - {ticker: DIXON, name: "Dixon Technologies", link: 1}
     - {ticker: KAYNES, name: "Kaynes Technology (OSAT)", link: 1}
