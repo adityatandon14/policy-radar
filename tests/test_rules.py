@@ -929,3 +929,19 @@ def test_other_names_for_the_same_sectors(headline, sector):
 
 @pytest.mark.parametrize("headline", ["Cabinet approves Rs 9,000 crore water tank repair scheme", "Cabinet approves Rs 9,000 crore plan for guard rails on highways", "Cabinet approves Rs 9,000 crore film fund"])
 def test_words_that_only_look_like_a_sector(headline): assert rules.event(headline) is None
+
+
+@pytest.mark.parametrize("text", [
+    "Opinion: The Rs 20,000 crore nuclear mission Cabinet approved is too small", "Parliament panel pulls up ministry over Rs 20,000 crore nuclear mission approved by Cabinet",
+    "Solar PLI: Rs 24,000 crore scheme awarded to 11 firms has created 18.5 GW, says minister", "Cabinet approves selling 5% stake in RVNL for Rs 6,000 crore, railways", "Cabinet approves Rs 7,000 crore IPO of railway PSU",
+    "Budget 2026 allocated Rs 2.78 lakh crore to railways, only half spent", "Cabinet approves Rs 8,000 crore payout after arbitral award, metro project to go on", "Two held for duping firm with fake Rs 9,000 crore railway tender",
+    "Fake letter claims Cabinet approved Rs 9,000 crore solar scheme: PIB", "Nvidia wins Rs 9,000 crore chip order from Saudi",
+])
+def test_comment_hoaxes_sales_and_court_awards_are_held_back(text): assert headline.wrong_kind(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Cabinet approves Rs 9,000 crore chip plan to curb fake electronics", "Cabinet approves Rs 9,000 crore solar scheme for only half the cost", "Cabinet approves Rs 9,000 crore rail line, half of it in Bihar",
+    "Cabinet approves Rs 9,000 crore solar scheme that will have created 2 lakh jobs by 2030", "Public opinion aside, Cabinet approves Rs 9,000 crore nuclear plant", "Cabinet approves raising rail safety outlay to Rs 9,000 crore",
+])
+def test_approvals_that_share_a_word_with_those_are_kept(text): assert not headline.wrong_kind(text) and rules.worth_reading(rules.event(headline.clean(text)))
