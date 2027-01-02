@@ -758,3 +758,41 @@ def test_no_bids_court_payments_and_changed_rules(title): assert not kept_in_jan
     "Cabinet approves changes to solar PLI, adds Rs 9,000 crore",
 ])
 def test_pacts_and_missile_purchases(title): assert kept_in_january(title)
+
+
+@pytest.mark.parametrize("title,expected", [
+    ("Parliament approves Rs 55,000 crore extra spending on railways", "APPROVED"),
+    ("Parliament nod for Rs 41,000 crore extra defence spending", "APPROVED"),
+    ("Lok Sabha passes Rs 41,000 crore extra defence spending", "RUMOUR"),            # the Rajya Sabha is still to come
+    ("Govt seeks Parliament nod for Rs 41,000 crore extra defence spending", "RUMOUR"),
+    ("Centre to seek Parliament approval for Rs 41,000 crore extra defence spending", "RUMOUR"),
+    ("Parliament panel approves of Rs 9,000 crore railway plan", "RUMOUR"),
+    ("Budget 2027: FM allocates record Rs 2.93 lakh crore to railways", "BUDGETED"),
+    ("Govt doubles electronics component scheme outlay to Rs 40,000 crore", "BUDGETED"),
+    ("Govt may double electronics component scheme outlay to Rs 40,000 crore", "RUMOUR"),
+    ("Power Grid emerges as successful bidder for Rs 7,500 crore transmission project", "TENDERED"),
+    ("Adani Energy Solutions declared L1 for Rs 25,000 crore HVDC transmission project", "TENDERED"),
+    ("Adani Energy may emerge as successful bidder for Rs 7,500 crore transmission project", "RUMOUR"),
+    ("EFC clears Rs 10,000 crore electric bus scheme, Cabinet approval to follow", "RUMOUR"),
+    ("Solar stocks rally as Cabinet approval hopes for Rs 24,000 crore PLI rise", "RUMOUR"),
+    ("BEL hopeful of bagging Rs 30,000 crore QRSAM order from MoD", "RUMOUR"),
+    ("BEL hopes to bag Rs 30,000 crore QRSAM order from MoD", "RUMOUR"),
+])
+def test_parliament_winning_bidders_and_hopes(title, expected):
+    assert rules.stage(title) == expected
+
+
+@pytest.mark.parametrize("title", [
+    "Cabinet approval for Rs 15,000 crore semiconductor fab hits roadblock",
+    "Govt may scrap Rs 9,000 crore railway tender",
+    "Railways likely to cancel Rs 9,000 crore Kavach tender",
+    "Railways extends Rs 9,000 crore Kavach tender till March",
+])
+def test_a_blocked_or_extended_project_is_not_new_money(title):
+    e = rules.event(title)
+    assert headline.wrong_kind(title) or not rules.worth_reading(e)
+
+
+def test_ending_an_old_scheme_or_adding_time_to_it_can_still_be_an_approval():
+    for title in ("Cabinet approves Rs 20,000 crore solar scheme to scrap old diesel pumps", "Cabinet extends PM E-Drive electric bus scheme till 2028 with outlay of Rs 10,900 crore"):
+        assert headline.wrong_kind(title) is None and rules.worth_reading(rules.event(title)), title
