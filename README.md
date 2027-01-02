@@ -1,6 +1,6 @@
-# policy-radar
+# india-policy-radar
 
-[![tests](https://github.com/adityatandon14/policy-radar/actions/workflows/test.yml/badge.svg)](https://github.com/adityatandon14/policy-radar/actions/workflows/test.yml)
+[![tests](https://github.com/adityatandon14/india-policy-radar/actions/workflows/test.yml/badge.svg)](https://github.com/adityatandon14/india-policy-radar/actions/workflows/test.yml)
 
 Reads Indian policy news, separates approved money from rumours, and lists the companies that could gain.
 
@@ -25,7 +25,7 @@ The other 16 are 15 reports of the 7 real approvals, since several papers cover 
 ## Try it
 
 ```
-git clone https://github.com/adityatandon14/policy-radar && cd policy-radar
+git clone https://github.com/adityatandon14/india-policy-radar && cd india-policy-radar
 pip install -r requirements.txt
 ```
 
@@ -74,6 +74,6 @@ Each of these has a test, so it can't come back.
 
 It doesn't predict prices, and nothing here is investment advice. Two stocks that worked are a story, not a track record. It only reads headlines in English. 112 headlines are enough to catch a bad change and too few to prove a good one.
 
-Problems I haven't solved are in the [issues](https://github.com/adityatandon14/policy-radar/issues).
+Problems I haven't solved are in the [issues](https://github.com/adityatandon14/india-policy-radar/issues).
 
 MIT licence.
