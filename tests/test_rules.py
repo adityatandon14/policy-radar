@@ -828,6 +828,9 @@ def test_orders_won_and_outlays_raised(title, expected):
     "Railway budget allocation Rs 2.65 lakh crore, 80% used till December",
     "PM to lay foundation stone of Rs 8,000 crore metro rail projects approved by Cabinet",
     "Railways discharges Rs 30,000 crore Vande Bharat tender",
+    "Shadow cabinet approves Rs 8,000 crore rail line",
+    "PM Modi to dedicate Rs 40,000 crore rail projects, tenders",
+    "BHEL awarded Rs 9,000 crore tax refund, nuclear plans on",
 ])
 def test_disputed_spent_and_dropped_money(title):
     e = rules.event(title)
