@@ -3,7 +3,7 @@
 # The language model is never asked to name a company. If a company isn't here, it can't appear in the output.
 
 defense:
-  keywords: [defence, defense, dac approves, indigenisation, idex, mod contract, defence export, ordnance, missile, submarine, frigate, fighter jet, emergency procurement, make in india defence]
+  keywords: [defence, defense, dac, mod, tejas, armed forces, air force, indian army, indian navy, fighter, warship, howitzer, indigenisation, idex, mod contract, defence export, ordnance, missile, submarine, frigate, fighter jet, emergency procurement, make in india defence]
   companies:
     - {ticker: HAL, name: "Hindustan Aeronautics", link: 1}
     - {ticker: BEL, name: "Bharat Electronics", link: 1}
@@ -19,7 +19,7 @@ defense:
     - {ticker: BHARATFORG, name: "Bharat Forge", link: 3}
 
 railways:
-  keywords: [railway, rail line, rail project, rail corridor, rail doubling, multitracking, vande bharat, kavach, wagons, rolling stock, dfc, dedicated freight, rail capex, station redevelopment, metro rail, high speed rail, locomotive]
+  keywords: [railway, rail line, rail project, rail corridor, rail doubling, multitracking, vande bharat, kavach, wagons, rolling stock, dfc, dedicated freight, rail capex, station redevelopment, metro rail, metro line, metro project, metro phase, metro corridor, high speed rail, locomotive]
   companies:
     - {ticker: RVNL, name: "Rail Vikas Nigam", link: 1}
     - {ticker: IRCON, name: "IRCON International", link: 1}

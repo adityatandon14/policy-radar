@@ -7,9 +7,17 @@ from email.utils import parsedate_to_datetime
 
 MAX_AGE_DAYS = 7
 NEEDS = {r"\bkavach\b": r"\brail|\btrain|\bloco|\bsignal|\btrack|\bstation|\bmetro\b"}   # Kavach is a train system and also a common name
-NOT_NEW_MONEY = re.compile(r"\bno (?:firm|company|bidder|taker|bid)s?\b|\bunclaimed\b|\bno takers\b|\bfail(?:s|ed)? to\b|\blapses?\b", re.I)
+NOT_NEW_MONEY = re.compile(r"\bno (?:firm|company|bidder|taker|bid)s?\b|\bunclaimed\b|\bno takers\b|\bfail(?:s|ed)? to\b|\blapses?\b|\bbonus\b|\bdearness allowance\b|"
+                           r"\bapprov(?:es|ed|al (?:of|for)) (?:the )?(?:\w+ )?(?:closure|scrapping|winding[- ]up|withdrawal|cut|reduction(?! in (?:carbon|emission|pollution))|sale|disinvestment|divestment|privati[sz]ation) |"      # money going the other way
+                           r"\bnot a (?:single )?rupee\b|\bonly (?:rs\.?|₹) ?[\d.,]+ [\w ]{2,12} of (?:the )?(?:rs\b|₹)|\b(?:slow|under-?)[- ]?spending\b|\bunspent\b|\bloses (?!out)[^;]{0,40}\b(?:tender|contract|order|bid)\b", re.I)
+# A total for past years, or an old approval looked back on.
+LOOKING_BACK = re.compile(r"\b(?:approved|awarded|sanctioned|cleared|signed)\b[^;]{0,80}?(?:(?<!announced )(?<!proposed )\blast year\b|\bsince (?:19|20)\d\d\b|\bin (?:the )?(?:last|past) \w+ (?:years|months)\b)|"
+                          r"\bha(?:s|ve) (?:approved|awarded|sanctioned|cleared|signed)\b[^;]{0,80}?\bin \w+ years\b|^in (?:the )?(?:last |past )?\w+ years,|^(?:one|two|three|five|\d+) years? (?:of|on)\b", re.I)
 # These use rupees and have cabinets too.
-ABROAD = re.compile(r"\b(?:pakistan|nepal|sri lanka|mauritius|bangladesh)(?:i|ese|n|['’]s)?\s+(?:federal |interim )?(?:cabinet|government|govt)\b|\bfederal cabinet\b|\becnec\b", re.I)
+_OTHERS = (r"(?:china|chinese|japan|japanese|israel|israeli|german|germany|british|uk|us|australian?|russian?|french|south korean?|taiwan|thai|thailand|malaysian?|indonesian?|singapore|vietnam|bhutan|saudi|uae|"
+           r"iranian?|iraqi?|turkish|turkey|dutch|italian|spanish|polish|poland|ukraine|kenyan?|egyptian?|pakistani?|nepali?|nepalese|bangladeshi?|sri lankan?)(?:['’]s)?")
+ABROAD = re.compile(r"\b(?:pakistan|nepal|sri lanka|mauritius|bangladesh)(?:i|ese|n|['’]s)?\s+(?:federal |interim )?(?:cabinet|government|govt)\b|\bfederal cabinet\b|\becnec\b|\bpentagon\b|"
+                    rf"\b{_OTHERS}\s+(?:cabinet|air force|army|navy|military|mod|defen[cs]e ministry)\b|^{_OTHERS} (?:signs?|awards?|orders|buys)\b", re.I)
 
 AMOUNT = re.compile(r"(?:\brs\.?|₹|\binr)\s*\d", re.I)   # "- Rs 9,000 crore outlay" is the news, not the publisher
 
@@ -44,11 +52,19 @@ def problem(title: str, date: str, now: datetime | None = None) -> str | None:
         return f"wrong date: {when:%d %b %Y} is in the future"
     if (now - when).days > MAX_AGE_DAYS:
         return f"old news: published {when:%d %b %Y}"
+    return wrong_kind(t)
+
+
+def wrong_kind(title: str) -> str | None:
+    """The checks that need only the words, not the date."""
+    t = clean(title)
     for word, context in NEEDS.items():
         if re.search(word, t, re.I) and not re.search(context, t, re.I):
             return f"wrong subject: {re.search(word, t, re.I).group(0)}"
     if m := NOT_NEW_MONEY.search(t):
         return f"not an approval: {m.group(0)}"
+    if m := LOOKING_BACK.search(t):
+        return f"looks back: {m.group(0)}"
     if m := ABROAD.search(t):
         return f"another country: {m.group(0)}"
     return None

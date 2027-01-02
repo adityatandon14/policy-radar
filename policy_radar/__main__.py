@@ -47,7 +47,9 @@ def live() -> int:
 
 
 def main(a: list[str]) -> int:
-    if a[:1] == ["check"] and len(a) == 2: print(show(rules.event(headline.clean(a[1]))))
+    if a[:1] == ["check"] and len(a) == 2:
+        why = headline.wrong_kind(a[1])
+        print(f"{headline.clean(a[1])}\n  held back: {why}" if why else show(rules.event(headline.clean(a[1]))))
     elif a[:1] == ["evaluate"]: print(evaluate.report(evaluate.run(ai="--ai" in a)))
     elif a == ["live"]: return live()
     else: print(__doc__); return 2

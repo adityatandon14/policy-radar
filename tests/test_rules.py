@@ -349,3 +349,38 @@ def test_the_usual_sense_still_counts(text, stage): assert rules.stage(text) == 
 
 def test_a_tender_nobody_bid_for_is_held():
     assert headline.problem("Tender for Rs 9,000 crore transmission line gets no bids", "2027-01-01", datetime(2027, 1, 1, tzinfo=timezone.utc)).startswith("not an approval")
+
+
+def kept(title):
+    e = rules.event(headline.clean(title)); return not headline.wrong_kind(title) and rules.worth_reading(e)
+
+
+@pytest.mark.parametrize("title", [
+    "Cabinet has approved Rs 6 lakh crore of rail projects in 5 years: Vaishnaw", "In 10 years, Cabinet approved Rs 9 lakh crore rail projects: Vaishnaw",
+    "Railways has awarded contracts worth Rs 90,000 crore since 2014", "Cabinet approved Rs 20,000 crore nuclear mission last year but not a rupee spent",
+    "One year of Rs 20,000 crore nuclear mission approved by Cabinet: what has changed", "Solar PLI: Only Rs 24 crore of Rs 24,000 crore disbursed",
+    "Cabinet approves closure of Rs 9,000 crore solar scheme", "Cabinet approves cut in solar subsidy outlay to Rs 9,000 crore", "Cabinet approves sale of stake in railway PSU for Rs 9,000 crore",
+    "Railway bonus: Cabinet approves Rs 9,000 crore", "Siemens loses Rs 9,000 crore railway tender",
+    "China's cabinet approves Rs 2 lakh crore nuclear reactors", "Israel cabinet approves Rs 9,000 crore defence deal with India", "UK MoD awards Rs 9,000 crore contract to BAE",
+    "Cabinet approval for Rs 9,000 crore solar scheme expected next week", "Cabinet nod for Rs 9,000 crore solar scheme soon", "Why hasn't the Cabinet approved the Rs 9,000 crore solar scheme?",
+    "Investors gain Rs 9 lakh crore as Cabinet approves railway project", "HAL order book swells to Rs 1.9 lakh crore as defence contracts awarded", "RVNL wins Rs 200 crore railway order, order book at Rs 90,000 crore"])
+def test_looking_back_cuts_other_countries_and_market_numbers_are_not_new_money(title): assert not kept(title)
+
+
+@pytest.mark.parametrize("title", [
+    "DAC clears Rs 67,000 crore proposals, including MALE drones", "MoD signs Rs 62,370 crore deal with HAL for 97 Tejas Mk1A jets", "HAL gets Rs 62,370 crore contract for 97 Tejas fighters",
+    "Karnataka Cabinet clears Rs 15,000 crore metro line", "FM allocates Rs 2.52 lakh crore for railways", "Budget 2027: Railways gets Rs 2.65 lakh crore capex",
+    "Adani wins Rs 9,000 crore green hydrogen bid", "RVNL shares jump 5% after Rs 9,000 crore order win from railways", "Cabinet approves Rs 9 thousand crore rail line"])
+def test_more_real_steps_are_kept(title): assert kept(title)
+
+
+@pytest.mark.parametrize("title", [
+    "Cabinet nod to Rs 9,000 crore solar scheme expected to create 5 lakh jobs", "Cabinet approves Rs 9,000 crore solar scheme announced last year", "Cabinet nod for Rs 9,000 crore rail line, work to begin soon",
+    "Cabinet approves Rs 9,000 crore railway line to be built in 5 years", "Cabinet approves Rs 9,000 crore solar scheme, biggest since 2019", "Cabinet clears Rs 9,000 crore submarine deal with German firm",
+    "India signs Rs 63,000 crore Rafale Marine fighter deal with France", "Cabinet approves Rs 9,000 crore rail line to cut travel time", "HAL wins Rs 62,000 crore fighter order, order book crosses Rs 2 lakh crore"])
+def test_the_new_filters_leave_real_news_alone(title): assert kept(title)
+
+
+def test_check_says_why_a_headline_is_held_back(capsys):
+    app.main(["check", "Pakistan cabinet approves Rs 9,000 crore solar scheme"]); out = capsys.readouterr().out
+    assert "another country" in out and "worth reading" not in out
