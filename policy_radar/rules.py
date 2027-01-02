@@ -27,7 +27,7 @@ BUDGET_IS = (r"^(?=.*\bbudget\b)(?!.*\b(?:likely|expect\w*|may|might|could|shoul
              r".*\b(?:budget|outlay|capex|spending|expenditure|allocation) (?:is |was )?(?:pegged at|pegs at|(?<!spending )(?<!expenditure )crosses|fixed at|set at|up (?:by )?[\d.]+(?:%| per ?cent| pc) (?:to|at)|to (?:rise|increase) (?:by )?[\d.]+(?:%| per ?cent| pc)? ?(?:to|at)) (?:rs|₹)"
              r"|.*\bspending gets (?:an? )?(?:massive |record |big )?(?:rs|₹)|.*\bbudget(?: 20\d\d(?:-\d\d)?)? (?:provides|earmarks|allots) (?:rs|₹)|.*(?:\brs\b|₹)[^;:]{0,60}\bfor (?:the )?(?:defen[cs]e|railways?|indian railways)(?: (?:ministry|sector))? in (?:the )?(?:union )?budget\b)")
 # The Defence Acquisition Council, when the headline calls it "Govt" or "India": "Govt clears massive Rs 79,000 crore defence buys".
-DEFENCE_BUY = r"\b(?:govt|government|centre|india|rajnath(?: singh)?[- ]led council) (?:clears|approves|okays|greenlights|gives nod (?:for|to)) (?!.*\b(?:dues|arrears|exports?)\b)(?=.*(?:\brs\b|₹)).{0,60}\b(?:(?:defen[cs]e|military) (?:buys?|purchases?|acquisitions?|procurement|hardware|deals?)|for (?:the )?armed forces)\b"
+DEFENCE_BUY = r"\b(?:govt|government|centre|india|rajnath(?: singh)?[- ]led council) (?:clears|approves|okays|greenlights|gives nod (?:for|to)) (?!.*\b(?:dues|arrears|exports?)\b)(?=.*(?:\brs\b|₹)).{0,60}\b(?:(?:defen[cs]e|military) (?:buys?|purchases?|acquisitions?|procurement|hardware|deals?)|for (?:the )?armed forces|deals? (?:to buy|for) [^;:,]{0,40}\b(?:jets?|aircraft|submarines?|missiles?|helicopters?|warships?|frigates?|tanks?|howitzers?|radars?|drones?))\b"
 STAGE_PATTERNS = [
     ("IMPLEMENTED", r"(?<!to be )(?<!will be )(?<!be fully )(?<!to become )(?:commissioned|inaugurat|operational(?! (?:efficienc|loss|cost|expense|performance|revenue|profit|ratio|surplus|guideline|issue))|disbursed)|\bcommissions (?:rs|₹)"),
     ("TENDERED", r"\btender|\bbids? (?:are )?invited|\binvit(?:es?|ed|ing)\b.{0,25}\bbids?\b|\brfp\b|awarded(?! (?:for|as|(?:the )?(?:best|top))\b)|contract signed|order won|\border wins?\b(?! hopes?\b)|\bwins\b.{0,15}(?:\brs\b|₹).{0,60}\b(?:bids?|auctions?)\b|\bloas?\b|"
@@ -37,8 +37,9 @@ STAGE_PATTERNS = [
     ("BUDGETED", r"budget allocat|\ballocates (?:rs|₹)|(?<!be )\ballocated (?:rs|₹)|\bsets aside (?:rs|₹)|\b(?:gets|receives) (?:a )?(?:record )?(?:rs|₹).{0,60}\bin (?:the )?(?:union )?budget\b|\bbudget\b.{0,40}\bgets (?:a )?(?:record )?(?:rs|₹)|"
                  r"\b(?:budget|allocation|outlay|capex)(?: for [\w ]{3,40}?)? (?:hiked|raised|increased|doubled|enhanced|soars|rises|jumps|climbs)\b.{0,15}\bto (?:rs|₹)|\bbudget 20\d\d(?:-\d\d)?: (?:rs|₹)[^;]{0,25}crore for\b(?!.*\b(?:likely|expected|sought|demand))|"
                  r"\bbudget(?: 20\d\d(?:-\d\d)?)?: (?:the )?(?:[a-z]+ ){1,3}(?:soars|rises|jumps|climbs|gets (?:an? )?(?:(?:massive|record|all-time high(?: of)?|highest-ever|big) )+)(?: ?to)? ?(?:rs|₹)(?![^;]{0,40}\bmarket value)|\bbudget\b[^;]{0,40}\ballocation (?:is |was )?(?:set|pegged|fixed) at (?:rs|₹)|"
+                 r"(?<!may )(?<!to )\b(?:sitharaman|fm|finance minister|govt|government|centre) (?:hikes|raises|boosts|increases) (?:the )?(?:defen[cs]e|railways?|rail) (?:budget|outlay|capex)\b.{0,15}\bto (?:rs|₹)|"
                  + BODY + r"(?:[^;:]{0,80},)? (?:raises|hikes|boosts|doubles|increases|enhances) (?:the )?outlay\b.{0,60}(?:rs|₹)|" + BUDGET_IS + r"|outlay of|crore allocated|earmark(?:s|ed)\b|sanctioned|\bsanctions (?:rs|₹)"),
-    ("APPROVED", BODY + rf"(?:['’]s)?(?: (?:led|headed|chaired) by [^,:;]{{2,40}}?)?(?: ?{WHEN})? (?:has |on \w+day |also |gives? |given |grants? |accords? |shows? |its |in-principle |final |formal )*(?:approve[sd]|clear(?:s|ed)(?! (?:(?:the )?air\b|(?:\w+ )?(?:dues|arrears|bills|doubts|backlog)\b))|ok(?:ay)?(?:s|ed)|passe[sd]|ratifie[sd]|adopt(?:s|ed)(?! (?:an? )?resolution)|nods?|approval|clearance|green[- ]?li(?:ght(?:s|ed)?|t)|green signal|thumbs[- ]up|go[- ]ahead|aon|acceptance of necessity)\b|" + BY_BODY + "|" + PLAIN + "|" + BODY + r"(?: (?:decisions?|meeting|meet))?(?: today)?: .{0,80}(?:(?<!be )(?<!get )\bapproved|\bgets? (?:the |final |its )?nod)\b|" + DEFENCE_BUY + "|" + BODY + r" extends .{3,80} with (?:an? )?(?:total |enhanced |revised )?(?:outlay of )?(?:rs|₹)|\bccea\b|notified(?! of\b)|\b(?:govt|government|centre|ministry|meity|mnre) notifies (?!.*\b(?:guidelines|draft|rules|norms)\b)|\bgazette\b"),
+    ("APPROVED", BODY + rf"(?:['’]s)?(?: (?:led|headed|chaired) by [^,:;]{{2,40}}?)?(?: ?{WHEN})? (?:has |on \w+day |also |gives? |gave |given |grants? |granted |accords? |shows? |its |in-principle |ex[- ]post[- ]facto |final |formal )*(?:approve[sd]|clear(?:s|ed)(?! (?:(?:the )?air\b|(?:\w+ )?(?:dues|arrears|bills|doubts|backlog)\b))|ok(?:ay)?(?:s|ed)|passe[sd]|ratifie[sd]|adopt(?:s|ed)(?! (?:an? )?resolution)|nods?|approval|clearance|green[- ]?li(?:ght(?:s|ed)?|t)|green signal|thumbs[- ]up|go[- ]ahead|aon|acceptance of necessity)\b|" + BY_BODY + "|" + PLAIN + "|" + BODY + r"(?: (?:decisions?|meeting|meet))?(?: today)?: .{0,80}(?:(?<!be )(?<!get )\bapproved|\bgets? (?:the |final |its )?nod)\b|" + DEFENCE_BUY + "|" + BODY + r" extends .{3,80} with (?:an? )?(?:total |enhanced |revised )?(?:outlay of )?(?:rs|₹)|\bccea\b|notified(?! of\b)|\b(?:govt|government|centre|ministry|meity|mnre) notifies (?!.*\b(?:guidelines|draft|rules|norms)\b)|\bgazette\b"),
     ("ANNOUNCED", r"announce|unveil|launches|proposes|plans to|scheme for|\bmissions?\b"),
 ]
 # "Awaits cabinet nod" and "cabinet approval likely" are hopes, and a tender "set to be issued" is a plan. They are removed before reading the stage.
@@ -47,7 +48,7 @@ PENDING = re.compile(r"\b(?:if|unless|despite|even after|when will|will|once) (?
                      r"\b(?:await\w*|seek\w*|sought|pending|needs?|for|to get|may get|no|without|ahead of|before|hop(?:es?|ing) (?:of|for))\s+(?:the |union |final )*" + BODY + r"(?:['’]s)? (?:nod|approval|clearance)|"
                      r"\b(?:await\w*|seek\w*|sought|pending|needs?|for|to get|may get|no|without|ahead of|before|hop(?:es?|ing) (?:of|for))\s+(?:the |its |final )*(?:approval|nod|clearance|go-ahead) (?:from|of|by) (?:the |union )*" + BODY + r"|"
                      r"\b(?:to be|be|not|never) (?:approved|cleared|okayed|ratified) by (?:the |union )*" + BODY + r"|"
-                     r"\b(?:years?|months?|decades?) (?:after|since) (?:the |union )*" + BODY + r" (?:nod|approval)|"
+                     r"\b(?:years?|months?|decades?) (?:after|since) (?:the |union )*" + BODY + r" (?:nod|approval|approved|cleared|okayed)\b|"
                      + BODY + r" (?:nod|approval|clearance) (?:is )?(?:awaited|pending|sought|denied|refused|withheld|next\b|soon(?! after)|not (?:given|needed|required|necessary)|(?:likely|expected)(?! to))\b|"
                      + BODY + r" (?:nod|approval|clearance) (?:for|to|on) (?:[^;:,]|,(?=\d)){0,80}?\b(?:(?:likely|expected)(?! to)|soon(?! after)|awaited|next week)\b|"
                      r"\b(?:hasn|didn|haven)['’]?t (?:the |union )*" + BODY + r" approve[sd]?\b|"
@@ -83,7 +84,8 @@ def sectors() -> dict:
 
 
 def stage(text: str) -> str:
-    low = PENDING.sub(" ", re.sub(r"\binr\b", "rs", RUPEES_LAST.sub(r"Rs \1", text).lower()))
+    low = re.sub(r"\s*\((?:ccea|ccs|dac|mod|nct)\)", "", RUPEES_LAST.sub(r"Rs \1", text).lower())      # "Cabinet Committee on Security (CCS) approves"
+    low = PENDING.sub(" ", re.sub(r"\binr\b", "rs", low))
     return next((s for s, pattern in STAGE_PATTERNS if re.search(pattern, low)), "RUMOUR")
 
 

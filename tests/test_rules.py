@@ -655,3 +655,40 @@ def test_new_money_still_passes(text):
     ("Cabinet raises solar PLI outlay from Rs 4,500 crore to Rs 24,000 crore", 24000),
 ])
 def test_the_bigger_scheme_around_it_is_not_the_amount(text, crore): assert rules.headline_size(text) == crore
+
+
+JANUARY = datetime(2027, 1, 2, tzinfo=timezone.utc)
+
+
+def kept_in_january(title): return headline.wrong_kind(title, JANUARY) is None and rules.worth_reading(rules.event(headline.clean(title)))
+
+
+@pytest.mark.parametrize("title", [
+    "Cabinet Committee on Security (CCS) approves Rs 9,000 crore submarine plan",
+    "Defence Acquisition Council (DAC) clears Rs 79,000 crore proposals for warships",
+    "Cabinet today gave its approval to Rs 9,000 crore India AI mission",
+    "Cabinet gave nod to Rs 9,000 crore metro line",
+    "Cabinet grants ex-post facto approval to Rs 9,000 crore smart meter plan",
+    "Sitharaman hikes defence budget to Rs 7.85 lakh crore",
+    "Centre clears Rs 63,000 crore deal to buy 26 Rafale Marine fighter jets from France",
+    "Big push to rail infra as Cabinet clears Rs 18,658 crore projects",
+    "Cabinet approves Rs 9,000 crore nuclear plan: Which stocks will gain?",
+])
+def test_more_ways_an_approval_is_written(title): assert kept_in_january(title)
+
+
+@pytest.mark.parametrize("title", [
+    "One year since Cabinet approved Rs 20,000 crore nuclear mission",
+    "A year after Cabinet approved Rs 20,000 crore nuclear mission, nothing on ground",
+    "Rs 20,000 crore nuclear mission approved by Cabinet in February 2025, says govt",
+    "Cabinet approves Rs 20,000 crore nuclear mission? Here's the truth",
+    "Railways utilises 76% of Rs 2.52 lakh crore budget allocation",
+    "Railways to re-tender Rs 30,000 crore Vande Bharat contract",
+    "Rs 30,000 crore Vande Bharat tender in limbo",
+    "Delhi Metro awarded Rs 8,000 crore penalty",
+    "Cabinet approves raising FDI in defence to Rs 10,000 crore",
+    "Cabinet approves Rs 10,000 crore fund raise by nuclear PSU NPCIL",
+    "FM may hike defence budget to Rs 7.85 lakh crore",
+    "Centre clears Rs 63,000 crore dues to buy peace with defence suppliers",
+])
+def test_old_approvals_questions_and_money_going_elsewhere(title): assert not kept_in_january(title)

@@ -11,6 +11,8 @@ MAX_AGE_DAYS = 7
 NEEDS = {r"\bkavach\b": r"\brail|\btrain|\bloco|\bsignal|\btrack|\bstation|\bmetro\b"}   # Kavach is a train system and also a common name
 NOT_NEW_MONEY = re.compile(r"\bextends? [^;]{0,30}\b(?:bids?|bidding|tender) (?:submission )?(?:deadline|date)|\bno (?:firm|company|bidder|taker|bid)s?\b|\bfact[- ]?check\b|\bunder-?subscribed\b|\b(?:poor|tepid|lukewarm|muted) response\b|\bunclaimed\b|\bno takers\b|\bfail(?:s|ed)? to\b|\blapses?\b|\bbonus\b|\bdearness allowance\b|"
                            r"\bapprov(?:es|ed|al (?:of|for)) (?:the )?(?:\w+ )?(?:closure|scrapping|winding[- ]up|withdrawal|cut|reduction(?! in (?:carbon|emission|pollution))|sale|disinvestment|divestment|privati[sz]ation) |"      # money going the other way
+                           r"\b(?:approv|clear)\w* (?:the )?(?:raising|hiking|increasing|hike in|increase in) (?:of )?(?:the )?fdi\b|\bfund[- ]?rais(?:e|ing)\b|\butili[sz]e[sd]? [\d.]+ ?(?:%|per ?cent|pc)|\bin limbo\b|\bto re-?tender\b|\bawarded [^;]{0,30}\b(?:penalty|damages|compensation)\b|"
+                           r"\b(?:approve[sd]?|clear(?:s|ed))\b(?:(?!\b(?:which|what|who|whom|how|why|when|where|will|can|is|are|stocks?)\b)[^?:;|])*\?|"      # "Cabinet approves Rs 20,000 crore mission? Here's the truth"
                            r"\bnot a (?:single )?rupee\b|\bonly (?:rs\.?|₹) ?[\d.,]+ [\w ]{2,12} of (?:the )?(?:rs\b|₹)|\b(?:slow|under-?)[- ]?spending\b|\bunspent\b|\bloses (?!out)[^;]{0,40}\b(?:tender|contract|order|bid)\b|"
                            r"\b(?:pending|overdue) (?:payments?|dues|bills)\b|\bwrit(?:e|es|ing|ten)[- ]?offs?\b|\b(?:went|goes|lying|lies|remains?|left) unused\b|"
                            r"\bre-?(?:issues|floats|tenders|invites) [^;]{0,60}(?:\brs\b|₹)", re.I)
@@ -22,7 +24,7 @@ LOOKING_BACK = re.compile(r"\b(?:approved|awarded|sanctioned|cleared|signed)\b[^
 # "Railways in 2026: ..." and "gets record budget in 2026" are about a year that's over, if they come out in 2027.
 YEAR_OVER = re.compile(r"(?<!launched )(?<!started )(?<!announced )(?<!proposed )(?<!conceived )(?<!opened )\bin (20\d\d)(?=:|$)", re.I)
 # "Approved in 2019" and "awarded in FY26" are old once that year is over.
-DATED = re.compile(r"\b(?:approved|awarded|sanctioned|cleared|signed)\b[^;]{0,80}?(?<!launched )(?<!started )(?<!announced )(?<!proposed )(?<!conceived )(?<!opened )\bin (?:(?P<year>(?:19|20)\d\d)(?![-\d])|(?:fy ?(?:20)?|20\d\d-(?:20)?)(?P<fy>\d\d)\b)", re.I)
+DATED = re.compile(r"\b(?:approved|awarded|sanctioned|cleared|signed)\b[^;]{0,80}?(?<!launched )(?<!started )(?<!announced )(?<!proposed )(?<!conceived )(?<!opened )\bin (?:(?:(?:jan|feb|mar|apr|may|june?|july?|aug|sep|oct|nov|dec)\w*,? )?(?P<year>(?:19|20)\d\d)(?![-\d])|(?:fy ?(?:20)?|20\d\d-(?:20)?)(?P<fy>\d\d)\b)", re.I)
 # These use rupees and have cabinets too.
 _OTHERS = (r"(?:china|chinese|japan|japanese|israel|israeli|german|germany|british|uk|us|australian?|russian?|french|south korean?|taiwan|thai|thailand|malaysian?|indonesian?|singapore|vietnam|bhutan|saudi|uae|"
            r"trump|iranian?|iraqi?|turkish|turkey|dutch|italian|spanish|polish|poland|ukraine|kenyan?|egyptian?|pakistani?|nepali?|nepalese|bangladeshi?|sri lankan?)(?:['’]s)?")
