@@ -516,3 +516,19 @@ def test_contracts_and_component_schemes_from_real_headlines(text, sector, stage
     "Govt may seal Rs 62,000 crore contract with HAL for Tejas jets", "HAL hopes of receiving Rs 62,000 crore Tejas order", "Govt signs deal to end Rs 9,000 crore metro row",
 ])
 def test_deals_that_are_not_contracts_yet(text): assert not rules.worth_reading(rules.event(text))
+
+
+@pytest.mark.parametrize("title, stage, crore", [
+    ("Union Budget: Defence soars to Rs 7.85 lakh crore, big bets on electronics, biopharma and railways", "BUDGETED", 785000), ("Budget 2026: Defence gets all-time high of Rs 7.85 lakh crore after 15% jump - where the money goes", "BUDGETED", 785000),
+    ("Union Budget 2026-27: Defence allocation set at ₹7.85 lakh crore, up from ₹6.81 lakh crore last year", "BUDGETED", 785000), ("Budget 2026: Defence spending gets massive ₹7.84 lakh crore boost after Operation Sindoor", "BUDGETED", 784000),
+    ("Ministry of Defence approves Rs 9,500 crore missile purchase", "APPROVED", 9500), ("Cabinet clears Rs 13,040 crore rail, highway projects across four states", "APPROVED", 13040),
+    ("Cabinet approves major rail and highway projects worth over ₹48,000 crore to boost connectivity, growth", "APPROVED", 48000), ("BHEL Wins Rs 51,456 mn Power Grid Transformer Contract", "TENDERED", 5145.6)])
+def test_real_headlines_from_2026_that_were_dropped_or_misread(title, stage, crore):
+    assert headline.wrong_kind(title) is None; e = rules.event(headline.clean(title)); assert (e["stage"], e["size_crore"]) == (stage, pytest.approx(crore)) and rules.worth_reading(e)
+
+
+@pytest.mark.parametrize("title", [
+    "Budget 2027: Defence likely to get Rs 8.5 lakh crore", "Budget 2027: Defence allocation expected to be set at Rs 8.5 lakh crore", "Budget 2027: Railways seeks Rs 3 lakh crore boost", "Budget 2027: Will defence get Rs 8.5 lakh crore?", "Budget wish list: defence spending must get Rs 9 lakh crore boost",
+    "Defence exports soar to Rs 30,000 crore ahead of Budget", "Ministry of Defence denies approving Rs 9,500 crore missile purchase", "Proposal for Rs 9,500 crore missiles sent to Ministry of Defence", "Ministry of Defence clears dues of Rs 9,500 crore to missile makers", "Awaits Ministry of Defence approval: Rs 9,500 crore missile plan",
+    "Budget 2027: Railway stocks gain as sector may get Rs 3 lakh crore", "Budget expectations: defence allocation set to cross Rs 8 lakh crore", "Budget 2027: Defence firm HAL gets Rs 9,000 crore in market value"])
+def test_hopes_before_a_budget_are_not_money(title): assert not rules.worth_reading(rules.event(headline.clean(title)))
