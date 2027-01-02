@@ -21,19 +21,22 @@ def run(ai: bool = False) -> dict:
         e = rules.event(r["title"], day=r["first_seen"])
         if e:
             live.append((e, r))
+    skipped = 0
     if ai:
-        reader.review([e for e, _ in live])
+        skipped = len(live) - reader.review([e for e, _ in live])
     passed = [r for e, r in live if rules.worth_reading(e)]
     real = {r["event"] for r in rows if r["label"] == "real"}
     caught = {r["event"] for r in passed if r["label"] == "real"}
     wrong = [r for r in passed if r["label"] == "no"]
     return {"headlines": len(rows), "real": len(real), "caught": len(caught), "missed": sorted(real - caught),
-            "passed": len(passed), "false_alarms": len(wrong), "wrong": [(r["title"], r["why"]) for r in wrong]}
+            "passed": len(passed), "false_alarms": len(wrong), "ai_skipped": skipped, "wrong": [(r["title"], r["why"]) for r in wrong]}
 
 
 def report(r: dict) -> str:
     lines = [f"{r['headlines']} headlines, {r['real']} real events",
              f"caught {r['caught']} of {r['real']}, {r['false_alarms']} false alarms, {r['passed']} headlines kept for a person to read"]
+    if r["ai_skipped"]:
+        lines.append(f"the AI check skipped {r['ai_skipped']} headlines, which stay in on the rules alone")
     lines += [f"  missed       {m}" for m in r["missed"]]
     lines += [f"  false alarm  {t[:88]}  ({why})" for t, why in r["wrong"]]
     return "\n".join(lines)

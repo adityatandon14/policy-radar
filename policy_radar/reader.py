@@ -47,8 +47,8 @@ def review(events: list[dict], floor: float = 5000) -> int:
         for row in json.loads(text[text.index("["):text.rindex("]") + 1]):
             i = row.get("i")
             if isinstance(i, int) and 0 <= i < len(batch):
-                batch[i]["ai"] = {"keep": bool(row.get("keep")), "why": str(row.get("why", ""))[:200]}
-                if row.get("stage") in rules.STAGES:
+                batch[i]["ai"] = {"keep": row.get("keep") is True, "why": str(row.get("why", ""))[:200]}
+                if row.get("stage") in rules.STAGES and rules.stage_rank(row["stage"]) < rules.stage_rank(batch[i]["stage"]):   # it can lower a stage, never raise it
                     batch[i]["stage"] = row["stage"]
                 done += 1
     return done
