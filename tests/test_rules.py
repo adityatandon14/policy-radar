@@ -352,7 +352,7 @@ def test_a_tender_nobody_bid_for_is_held():
 
 
 def kept(title):
-    e = rules.event(headline.clean(title)); return not headline.wrong_kind(title) and rules.worth_reading(e)
+    e = rules.event(headline.clean(title)); return not headline.problem(title, TODAY, NOW) and rules.worth_reading(e)
 
 
 @pytest.mark.parametrize("title", [
