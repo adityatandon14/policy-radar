@@ -4,7 +4,9 @@ Every odd-looking rule here fixes a mistake the system made on live news. tests/
 """
 from __future__ import annotations
 
+import html
 import re
+import unicodedata
 from functools import lru_cache
 from pathlib import Path
 
@@ -23,8 +25,10 @@ STAGE_PATTERNS = [
     ("TENDERED", r"\btender|\bbids? (?:are )?invited|\binvit(?:es?|ed|ing)\b.{0,25}\bbids?\b|\brfp\b|awarded(?! (?:for|as|(?:the )?(?:best|top))\b)|contract signed|order won|\border wins?\b(?! hopes?\b)|\bwins\b.{0,15}(?:\brs\b|₹).{0,60}\b(?:bids?|auctions?)\b|\bloas?\b|"
                  r"\b(?:bags?|wins?|secures?|bagging|winning|securing)\b.{0,60}(?<!court )\b(?:orders?|contracts?)\b|\b(?:awards?|signs?)\b.{0,60}\bcontracts?\b|"
                  r"\b(?:gets?|receives?|places?|signs?|inks?)\b.{0,15}(?:\brs\b|₹).{0,60}(?<!court )(?<!demand )(?<!tax )(?<!penalty )\b(?:orders?|contracts?|deals?|pacts?)\b"),
-    ("BUDGETED", r"budget allocat|\ballocates (?:rs|₹)|\bbudget 20\d\d\b.{0,30}\bgets (?:rs|₹)|outlay of|crore allocated|earmark(?:s|ed)\b|sanctioned|\bsanctions (?:rs|₹)"),
-    ("APPROVED", BODY + rf"(?:['’]s)?(?: ?{WHEN})? (?:has |also |gives? |given |grants? |accords? |its |in-principle )*(?:approve[sd]|clear(?:s|ed)|okay(?:s|ed)|passe[sd]|nod|approval|clearance|green[- ]?li(?:ght(?:s|ed)?|t)|green signal|thumbs[- ]up|go[- ]ahead|aon|acceptance of necessity)\b|" + BY_BODY + "|" + BODY + r"(?: decisions?)?: .{0,80}\bapproved\b|\bccea\b|notified(?! of\b)|\bgazette\b"),
+    ("BUDGETED", r"budget allocat|\ballocates (?:rs|₹)|(?<!be )\ballocated (?:rs|₹)|\bsets aside (?:rs|₹)|\bgets (?:a )?(?:record )?(?:rs|₹).{0,60}\bin (?:the )?(?:union )?budget\b|\bbudget\b.{0,40}\bgets (?:a )?(?:record )?(?:rs|₹)|"
+                 r"\b(?:budget|allocation|outlay)(?: for [\w ]{3,40}?)? (?:hiked|raised|increased|doubled|enhanced)\b.{0,15}\bto (?:rs|₹)|\bbudget 20\d\d(?:-\d\d)?: (?:rs|₹)[^;]{0,25}crore for\b(?!.*\b(?:likely|expected|sought|demand))|"
+                 + BODY + r" (?:raises|hikes|doubles|increases|enhances) (?:the )?outlay\b.{0,60}(?:rs|₹)|outlay of|crore allocated|earmark(?:s|ed)\b|sanctioned|\bsanctions (?:rs|₹)"),
+    ("APPROVED", BODY + rf"(?:['’]s)?(?: (?:led|headed|chaired) by [^,:;]{{2,40}}?)?(?: ?{WHEN})? (?:has |on \w+day |also |gives? |given |grants? |accords? |its |in-principle )*(?:approve[sd]|clear(?:s|ed)|ok(?:ay)?(?:s|ed)|passe[sd]|nods?|approval|clearance|green[- ]?li(?:ght(?:s|ed)?|t)|green signal|thumbs[- ]up|go[- ]ahead|aon|acceptance of necessity)\b|" + BY_BODY + "|" + BODY + r"(?: (?:decisions?|meeting|meet))?(?: today)?: .{0,80}(?<!be )(?<!get )\bapproved\b|\bccea\b|notified(?! of\b)|\bgazette\b"),
     ("ANNOUNCED", r"announce|unveil|launches|proposes|plans to|scheme for|mission"),
 ]
 # "Awaits cabinet nod" and "cabinet approval likely" are hopes, and a tender "set to be issued" is a plan. They are removed before reading the stage.
@@ -32,9 +36,11 @@ PENDING = re.compile(r"\b(?:await\w*|seek\w*|sought|pending|needs?|for|to get|ma
                      r"\b(?:await\w*|seek\w*|sought|pending|needs?|for|to get|may get|no|without)\s+(?:the |its |final )*(?:approval|nod|clearance|go-ahead) (?:from|of|by) (?:the |union )*" + BODY + r"|"
                      r"\b(?:to be|be|not|never) (?:approved|cleared|okayed|ratified) by (?:the |union )*" + BODY + r"|"
                      r"\b(?:years?|months?|decades?) (?:after|since) (?:the |union )*" + BODY + r" (?:nod|approval)|"
-                     + BODY + r" (?:nod|approval|clearance) (?:is )?(?:awaited|pending|soon(?! after)|not (?:needed|required|necessary)|(?:likely|expected)(?! to))\b|"
+                     + BODY + r" (?:nod|approval|clearance) (?:is )?(?:awaited|pending|sought|denied|refused|withheld|soon(?! after)|not (?:given|needed|required|necessary)|(?:likely|expected)(?! to))\b|"
                      + BODY + r" (?:nod|approval|clearance) (?:for|to|on) (?:[^;:,]|,(?=\d)){0,80}?\b(?:(?:likely|expected)(?! to)|soon(?! after)|awaited|next week)\b|"
                      r"\b(?:hasn|didn|haven)['’]?t (?:the |union )*" + BODY + r" approve[sd]?\b|"
+                     r"\b(?:to|may|will|could) (?:soon )?(?:double|raise|hike|increase|enhance)\b[^;]{0,15}?\boutlay of\b|"
+                     r"\btenders? (?:for|worth) [^;]{0,60}?\blikely\b(?! to)|"
                      r"\bccea (?:to|may|will|likely to) \w+|"
                      r"\b(?:to|may|will|could) (?:soon )?(?:win|bag|secure|get|receive|sign|ink|place|award)\b[^;]{0,60}?\b(?:orders?|contracts?|deals?|pacts?)\b|"
                      r"\b(?:plans|planning|mulls|considers|readies) (?:to|an?|new|rs|₹)[^;]{0,60}?\btenders?\b|"
@@ -50,6 +56,12 @@ SIZE = re.compile(rf"{_RS}({_NUMBER})(?:{_TO}(?:{_RS})?{_NUMBER})?[-\s]*({_UNIT}
 BAD_NEWS = re.compile(
     r"on hold|\bcancel|\bscrap(?:s|ped)\b|defer(?:s|red)\b|stalled|withdr(?:aws|awn|ew)\b|shelve[sd]\b|delays?\b|put off|reject(?:s|ed)\b|struck down|opposes|\bquash(?:es|ed)\b|\bannul(?:s|led)\b|\brevok(?:es|ed)\b|\bterminat(?:es|ed)\b|irregularit|"
     r"\b(?:court|hc|sc|tribunal)\b.{0,15}\bstay(?:s|ed)\b|briber|scam|\bcag\b|\bprobe\b|\barrest(?:s|ed)?\b|chargesheet|\bcbi\b|\bed\b raid|net worth", re.I)
+
+
+def tidy(text: str) -> str:
+    """Feeds send "&#8377;", non-breaking spaces and invisible marks. They look right on screen, but no rule matches them."""
+    text = "".join(c for c in html.unescape(html.unescape(text or "")) if unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[\u2018\u201c\u201d\"]|(?<!\\w)['\u2019]|(?<!s)['\u2019](?!\\w)", "", text.replace("\u2011", "-")).split())      # 'Cabinet' in quotes is still the Cabinet
 
 
 @lru_cache(maxsize=1)
@@ -120,6 +132,7 @@ def event(headline: str, body: str = "", day: str = "") -> dict | None:
     The sector comes from the headline only. Article pages are full of menu links ("Railways", "Defence"),
     and those once turned a small-loans scheme into railway news.
     """
+    headline, body = tidy(headline), tidy(body)
     found = sector(headline)
     if not found:
         return None

@@ -384,3 +384,26 @@ def test_the_new_filters_leave_real_news_alone(title): assert kept(title)
 def test_check_says_why_a_headline_is_held_back(capsys):
     app.main(["check", "Pakistan cabinet approves Rs 9,000 crore solar scheme"]); out = capsys.readouterr().out
     assert "another country" in out and "worth reading" not in out
+
+
+@pytest.mark.parametrize("how", [lambda t: t.replace(" ", "\u00a0"), lambda t: t.replace(" ", "  "), lambda t: t.replace(" ", " \u200b"), lambda t: t.replace("₹", "&#8377;").replace(" ", "&nbsp;"),
+                                 lambda t: t.replace("₹", "&amp;#8377;"), lambda t: t.replace("-", "\u2011"), lambda t: t.replace("Cabinet", "\u2018Cabinet\u2019")])
+def test_invisible_characters_from_a_feed_change_nothing(how):
+    for title in ("Cabinet approves ₹23,437-crore railway multitracking projects", "Union Cabinet clears ₹9,000 crore green hydrogen plan - Mint"):
+        assert kept(title) and kept(how(title)), ascii(how(title))
+
+
+@pytest.mark.parametrize("title", [
+    "Budget 2027: Railways gets record Rs 2.9 lakh crore capex", "Railways gets Rs 2.9 lakh crore in Budget 2027", "Railways allocated Rs 2.9 lakh crore in Union Budget", "Budget 2027: Rs 2.9 lakh crore for railways, focus on Kavach",
+    "Defence budget hiked 15% to Rs 7.8 lakh crore", "Defence allocation raised to Rs 7.8 lakh crore in Budget", "FM sets aside Rs 20,000 crore for nuclear mission", "Cabinet raises outlay for solar PLI to Rs 24,000 crore",
+    "Cabinet OKs Rs 9,000 crore railway project", "Cabinet nods to Rs 9,000 crore railway project", "Union Cabinet has on Friday approved Rs 9,000 crore railway line", "Cabinet led by PM Modi approves Rs 9,000 crore railway project",
+    "Cabinet meeting: Rs 9,000 crore railway project approved", "Cabinet approves two multi-tracking projects worth Rs 24,634 cr", "Cabinet approves Rs 9,000 crore viability gap funding for battery energy storage"])
+def test_budget_day_and_more_ways_to_say_approved(title): assert kept(title)
+
+
+@pytest.mark.parametrize("title", [
+    "Cabinet approval not given for Rs 9,000 crore railway project", "Cabinet nod sought to Rs 9,000 crore railway project", "Fact check: Cabinet approved Rs 9,000 crore railway project? No",
+    "Tender for Rs 9,000 crore submarine deal likely by March", "Rs 9,000 crore solar tender undersubscribed", "Solar tender worth Rs 9,000 crore gets poor response", "Cabinet may double outlay of green hydrogen mission to Rs 40,000 crore",
+    "Cabinet meeting: Rs 9,000 crore railway project likely to be approved", "Budget 2027: Rs 2.9 lakh crore for railways expected", "Budget 2027: Railways may get Rs 2.9 lakh crore", "Defence budget likely to be raised to Rs 7.8 lakh crore",
+    "Railways to be allocated Rs 2.9 lakh crore in Budget", "Pakistan hikes defence budget to Rs 2.5 trillion", "Pakistan defence budget hiked to Rs 2.5 trillion"])
+def test_hopes_before_the_budget_and_unwanted_tenders_are_not_money(title): assert not kept(title)

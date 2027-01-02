@@ -5,9 +5,11 @@ import re
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 
+from .rules import tidy
+
 MAX_AGE_DAYS = 7
 NEEDS = {r"\bkavach\b": r"\brail|\btrain|\bloco|\bsignal|\btrack|\bstation|\bmetro\b"}   # Kavach is a train system and also a common name
-NOT_NEW_MONEY = re.compile(r"\bno (?:firm|company|bidder|taker|bid)s?\b|\bunclaimed\b|\bno takers\b|\bfail(?:s|ed)? to\b|\blapses?\b|\bbonus\b|\bdearness allowance\b|"
+NOT_NEW_MONEY = re.compile(r"\bno (?:firm|company|bidder|taker|bid)s?\b|\bfact[- ]?check\b|\bunder-?subscribed\b|\b(?:poor|tepid|lukewarm|muted) response\b|\bunclaimed\b|\bno takers\b|\bfail(?:s|ed)? to\b|\blapses?\b|\bbonus\b|\bdearness allowance\b|"
                            r"\bapprov(?:es|ed|al (?:of|for)) (?:the )?(?:\w+ )?(?:closure|scrapping|winding[- ]up|withdrawal|cut|reduction(?! in (?:carbon|emission|pollution))|sale|disinvestment|divestment|privati[sz]ation) |"      # money going the other way
                            r"\bnot a (?:single )?rupee\b|\bonly (?:rs\.?|₹) ?[\d.,]+ [\w ]{2,12} of (?:the )?(?:rs\b|₹)|\b(?:slow|under-?)[- ]?spending\b|\bunspent\b|\bloses (?!out)[^;]{0,40}\b(?:tender|contract|order|bid)\b", re.I)
 # A total for past years, or an old approval looked back on.
@@ -17,14 +19,14 @@ LOOKING_BACK = re.compile(r"\b(?:approved|awarded|sanctioned|cleared|signed)\b[^
 _OTHERS = (r"(?:china|chinese|japan|japanese|israel|israeli|german|germany|british|uk|us|australian?|russian?|french|south korean?|taiwan|thai|thailand|malaysian?|indonesian?|singapore|vietnam|bhutan|saudi|uae|"
            r"iranian?|iraqi?|turkish|turkey|dutch|italian|spanish|polish|poland|ukraine|kenyan?|egyptian?|pakistani?|nepali?|nepalese|bangladeshi?|sri lankan?)(?:['’]s)?")
 ABROAD = re.compile(r"\b(?:pakistan|nepal|sri lanka|mauritius|bangladesh)(?:i|ese|n|['’]s)?\s+(?:federal |interim )?(?:cabinet|government|govt)\b|\bfederal cabinet\b|\becnec\b|\bpentagon\b|"
-                    rf"\b{_OTHERS}\s+(?:cabinet|air force|army|navy|military|mod|defen[cs]e ministry)\b|^{_OTHERS} (?:signs?|awards?|orders|buys)\b", re.I)
+                    rf"\b{_OTHERS}\s+(?:cabinet|air force|army|navy|military|mod|defen[cs]e (?:ministry|budget))\b|^{_OTHERS} (?:signs?|awards?|orders|buys|hikes|raises)\b", re.I)
 
 AMOUNT = re.compile(r"(?:\brs\.?|₹|\binr)\s*\d", re.I)   # "- Rs 9,000 crore outlay" is the news, not the publisher
 
 
 def clean(title: str) -> str:
     """Google News adds ' - Publisher'. 'indiagazette.com' once counted as an official gazette notice."""
-    title = (title or "").strip()
+    title = tidy(title)
     tail = re.search(r"\s+[-–|]\s+[^-–|]{2,45}$", title)
     return title if not tail or AMOUNT.search(tail[0]) else title[:tail.start()].strip()
 
