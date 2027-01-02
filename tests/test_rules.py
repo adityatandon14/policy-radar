@@ -532,3 +532,17 @@ def test_real_headlines_from_2026_that_were_dropped_or_misread(title, stage, cro
     "Defence exports soar to Rs 30,000 crore ahead of Budget", "Ministry of Defence denies approving Rs 9,500 crore missile purchase", "Proposal for Rs 9,500 crore missiles sent to Ministry of Defence", "Ministry of Defence clears dues of Rs 9,500 crore to missile makers", "Awaits Ministry of Defence approval: Rs 9,500 crore missile plan",
     "Budget 2027: Railway stocks gain as sector may get Rs 3 lakh crore", "Budget expectations: defence allocation set to cross Rs 8 lakh crore", "Budget 2027: Defence firm HAL gets Rs 9,000 crore in market value"])
 def test_hopes_before_a_budget_are_not_money(title): assert not rules.worth_reading(rules.event(headline.clean(title)))
+
+
+NEW_YEAR, JAN_2 = "Fri, 01 Jan 2027 06:00:00 GMT", datetime(2027, 1, 2, tzinfo=timezone.utc)
+@pytest.mark.parametrize("title", [
+    "Defence Ministry gets record Rs 7.85 lakh crore budget in 2026", "Defence Ministry's 2026 review highlights record production, exports, Rs 7.85 lakh crore budget", "YEAR END REVIEW 2026: MINISTRY OF DEFENCE", "Year-End Review 2026: DAC cleared Rs 9.72 lakh crore of defence buys",
+    "2026 year-ender: Cabinet approved Rs 90,000 crore rail projects", "Year in review: DAC cleared Rs 3 lakh crore defence deals", "Railways in 2026: Rs 2 lakh crore projects approved", "Flashback 2026: Cabinet approves Rs 9,000 crore solar scheme",
+    "Top 10 defence deals of 2026: MoD signs Rs 62,370 crore contract with HAL", "Looking back at 2026: Cabinet approves Rs 1.27 lakh crore Semicon 2.0"])
+def test_reviews_of_the_year_are_not_new_approvals(title): assert (headline.problem(title, NEW_YEAR, JAN_2) or "").startswith("looks back")
+
+
+@pytest.mark.parametrize("title", [
+    "Cabinet approves Rs 9,000 crore rail line, to be ready by year-end", "Cabinet approves Rs 9,000 crore solar scheme launched in 2026", "Cabinet approves Rs 9,000 crore solar scheme after review", "Budget 2027: Railways gets record Rs 3 lakh crore", "Cabinet approves Rs 9,000 crore metro line for completion in 2030",
+    "First Cabinet meeting of 2027: Rs 9,000 crore rail line approved"])
+def test_new_approvals_in_january_still_get_through(title): assert headline.problem(title, NEW_YEAR, JAN_2) is None

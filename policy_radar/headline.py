@@ -14,7 +14,10 @@ NOT_NEW_MONEY = re.compile(r"\bextends? [^;]{0,30}\b(?:bids?|bidding|tender) (?:
                            r"\bnot a (?:single )?rupee\b|\bonly (?:rs\.?|₹) ?[\d.,]+ [\w ]{2,12} of (?:the )?(?:rs\b|₹)|\b(?:slow|under-?)[- ]?spending\b|\bunspent\b|\bloses (?!out)[^;]{0,40}\b(?:tender|contract|order|bid)\b", re.I)
 # A total for past years, or an old approval looked back on.
 LOOKING_BACK = re.compile(r"\b(?:approved|awarded|sanctioned|cleared|signed)\b[^;]{0,80}?(?:(?<!announced )(?<!proposed )\blast year\b|\bsince (?:19|20)\d\d\b|\bin (?:the )?(?:last|past) \w+ (?:years|months)\b)|"
-                          r"\bha(?:s|ve) (?:approved|awarded|sanctioned|cleared|signed)\b[^;]{0,80}?\bin \w+ years\b|^in (?:the )?(?:last |past )?\w+ years,|^(?:a|one|two|three|five|\d+) years? (?:of|on)\b|^throwback\b", re.I)
+                          r"\bha(?:s|ve) (?:approved|awarded|sanctioned|cleared|signed)\b[^;]{0,80}?\bin \w+ years\b|^in (?:the )?(?:last |past )?\w+ years,|^(?:a|one|two|three|five|\d+) years? (?:of|on)\b|^throwback\b|"
+                          r"\byear[- ]?ender\b|\byear[- ]end (?:review|round-?up|wrap|recap|special)\b|\byear in review\b|\b20\d\d (?:in )?review\b|^(?:flashback|rewind|recap|looking back)\b|\b(?:deals|decisions|approvals|projects|orders|schemes|stories|highlights|milestones) of 20\d\d\b", re.I)
+# "Railways in 2026: ..." and "gets record budget in 2026" are about a year that's over, if they come out in 2027.
+YEAR_OVER = re.compile(r"(?<!launched )(?<!started )(?<!announced )(?<!proposed )(?<!conceived )(?<!opened )\bin (20\d\d)(?=:|$)", re.I)
 # "Approved in 2019" and "awarded in FY26" are old once that year is over.
 DATED = re.compile(r"\b(?:approved|awarded|sanctioned|cleared|signed)\b[^;]{0,80}?(?<!launched )(?<!started )(?<!announced )(?<!proposed )(?<!conceived )(?<!opened )\bin (?:(?P<year>(?:19|20)\d\d)(?![-\d])|(?:fy ?(?:20)?|20\d\d-(?:20)?)(?P<fy>\d\d)\b)", re.I)
 # These use rupees and have cabinets too.
@@ -70,6 +73,8 @@ def wrong_kind(title: str, when: datetime | None = None) -> str | None:
     if m := LOOKING_BACK.search(t):
         return f"looks back: {m.group(0)}"
     if (m := DATED.search(t)) and (int(m["year"]) < when.year if m["year"] else 2000 + int(m["fy"]) < when.year + (when.month > 3)):      # India's financial year ends in March
+        return f"looks back: {m.group(0)}"
+    if (m := YEAR_OVER.search(t)) and int(m[1]) < when.year:
         return f"looks back: {m.group(0)}"
     if m := ABROAD.search(t):
         return f"another country: {m.group(0)}"
