@@ -843,3 +843,38 @@ def test_disputed_spent_and_dropped_money(title):
     "Cabinet approves Rs 9,000 crore solar scheme, 80% of power to be used by farms",
 ])
 def test_similar_words_about_a_new_approval(title): assert kept_in_january(title)
+
+
+@pytest.mark.parametrize("title", [
+    "Titagarh Rail receives Letter of Acceptance for Rs 9,000 crore Vande Bharat order",
+    "RVNL receives letter of acceptance for Rs 9,000 crore metro project",
+    "Cabinet signs off on Rs 9,000 crore nuclear mission",
+    "Cabinet backs Rs 9,000 crore plan for wind energy",
+    "Union Cabinet endorses Rs 9,000 crore nuclear mission",
+    "Cabinet accords sanction to Rs 9,000 crore nuclear mission",
+    "Cabinet expands solar PLI with Rs 48,000 crore outlay",
+    "Cabinet expands PM Surya Ghar outlay to Rs 75,021 crore",
+    "Alstom bags Rs 9,000 crore metro contract",
+])
+def test_more_ways_papers_say_a_decision_was_made(title):
+    assert headline.wrong_kind(title) is None and rules.worth_reading(rules.event(title))
+
+
+@pytest.mark.parametrize("title", [
+    "RVNL may get letter of acceptance for Rs 9,000 crore metro project",
+    "RVNL awaits letter of acceptance for Rs 9,000 crore metro project",
+    "RVNL expects letter of award for Rs 9,000 crore metro project",
+    "Cabinet to sign off on Rs 9,000 crore nuclear mission",
+    "Cabinet yet to sign off on Rs 9,000 crore nuclear mission",
+    "Cabinet may expand PM Surya Ghar outlay to Rs 75,021 crore",
+    "Cabinet minister backs Rs 9,000 crore plan for wind energy",
+    "Ministry of Power panel backs Rs 9,000 crore plan for wind energy",
+    "Power Ministry backs Rs 9,000 crore plan for wind energy",
+    "Railway Ministry endorses Rs 9,000 crore plan for bullet train",
+    "Cabinet backs off Rs 9,000 crore plan for wind energy",
+    "REC sanctions Rs 9,000 crore for solar project",
+    "IREDA has sanctioned Rs 9,000 crore for wind power this year",
+    "PFC sanctions Rs 9,000 crore to Adani Green for solar park",
+])
+def test_hopes_opinions_and_lenders_are_not_decisions(title):
+    assert headline.wrong_kind(title) or not rules.worth_reading(rules.event(title))
