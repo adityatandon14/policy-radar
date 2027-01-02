@@ -796,3 +796,47 @@ def test_a_blocked_or_extended_project_is_not_new_money(title):
 def test_ending_an_old_scheme_or_adding_time_to_it_can_still_be_an_approval():
     for title in ("Cabinet approves Rs 20,000 crore solar scheme to scrap old diesel pumps", "Cabinet extends PM E-Drive electric bus scheme till 2028 with outlay of Rs 10,900 crore"):
         assert headline.wrong_kind(title) is None and rules.worth_reading(rules.event(title)), title
+
+
+@pytest.mark.parametrize("title,expected", [
+    ("BEL receives orders worth Rs 5,900 crore for missile systems", "TENDERED"),
+    ("GRSE gets contract for five warships at Rs 25,000 crore from Indian Navy", "TENDERED"),
+    ("MDL wins Rs 99,000 crore submarine deal", "TENDERED"),
+    ("RVNL emerges L1 for Rs 7,120 crore railway project", "TENDERED"),
+    ("Mazagon Dock lowest bidder for Rs 70,000 crore submarine project", "TENDERED"),
+    ("Cabinet doubles solar PLI outlay to Rs 48,000 crore", "BUDGETED"),
+    ("PM Modi chairs Cabinet meet; Rs 20,000 crore nuclear project approved", "APPROVED"),
+    ("BEL may receive orders worth Rs 5,900 crore for missile systems", "RUMOUR"),
+    ("BEL expects to receive orders worth Rs 30,000 crore for missile systems", "RUMOUR"),
+    ("RVNL gets order to pay tax dues worth Rs 9,000 crore", "RUMOUR"),
+    ("RVNL gets tax demand order worth Rs 9,000 crore", "RUMOUR"),
+    ("RVNL gets court order on metro land worth Rs 9,000 crore", "RUMOUR"),
+    ("RVNL could emerge L1 for Rs 7,120 crore railway project", "RUMOUR"),
+    ("RVNL not lowest bidder for Rs 7,120 crore railway project", "RUMOUR"),
+    ("Cabinet may double solar PLI outlay to Rs 48,000 crore", "RUMOUR"),
+    ("PM Modi chairs Cabinet meet; Rs 20,000 crore nuclear project not approved", "RUMOUR"),
+    ("PM Modi chairs Cabinet meet; Rs 20,000 crore nuclear project to be approved", "RUMOUR"),
+])
+def test_orders_won_and_outlays_raised(title, expected):
+    assert rules.stage(title) == expected
+
+
+@pytest.mark.parametrize("title", [
+    "Congress alleges Rs 8,000 crore metro tender rigged",
+    "Cabinet approval for Rs 8,000 crore metro project illegal: HC",
+    "Railways spent Rs 1.5 lakh crore of budget allocation till November",
+    "Railway budget allocation Rs 2.65 lakh crore, 80% used till December",
+    "PM to lay foundation stone of Rs 8,000 crore metro rail projects approved by Cabinet",
+    "Railways discharges Rs 30,000 crore Vande Bharat tender",
+])
+def test_disputed_spent_and_dropped_money(title):
+    e = rules.event(title)
+    assert headline.wrong_kind(title) or not rules.worth_reading(e)
+
+
+@pytest.mark.parametrize("title", [
+    "Cabinet approves Rs 9,000 crore plan to curb illegal mining with solar drones",
+    "Cabinet approves Rs 9,000 crore metro line; PM to lay foundation stone in March",
+    "Cabinet approves Rs 9,000 crore solar scheme, 80% of power to be used by farms",
+])
+def test_similar_words_about_a_new_approval(title): assert kept_in_january(title)
